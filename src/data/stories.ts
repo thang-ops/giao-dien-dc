@@ -1,0 +1,326 @@
+import { NotificationItem, Story, TransactionRecord } from '../types';
+
+export const INITIAL_STORIES: Story[] = [
+  {
+    id: 'cuu-thien-mac-dao',
+    title: 'Cửu Thiên Mặc Đạo',
+    author: 'Lạc Vô Trần',
+    authorWallet: 'pi_test1q9v...8x4k',
+    format: 'truyen_chu',
+    genre: 'Tiên Hiệp / Huyền Huyễn',
+    languages: ['Tiếng Việt', 'English', '中文'],
+    summary:
+      'Trên đại lục Huyền Mặc, mỗi nét bút của Tu Sĩ Đạo Văn đều có thể phong ấn linh khí thành Ngọc Giản bất tử trên chuỗi khối Thiên Đạo.',
+    stakedInk: 18450,
+    reads: 42810,
+    apyPercent: 18.4,
+    status: 'Đang ra',
+    coverVariant: 'crimson_peak',
+    sealText: 'Mặc',
+    chapters: [
+      {
+        id: 'ctmd-1',
+        number: 1,
+        title: 'Chương 1: Khởi Nguyên Tàn Quyển',
+        inkCost: 0,
+        mintedCount: 312,
+        maxMintSupply: 500,
+        publishedAt: '12/05/2026',
+        paragraphs: [
+          'Đêm tháng mười trên đỉnh Thanh Vân, sương mù cuộn quanh từng tán tùng cổ thụ như một bức thủy mặc chưa ráo mực.',
+          'Thẩm Mặc quỳ trước án gỗ lim, tay nâng cây bút lông sói chấm nhẹ vào nghiên mực Chu Sa. Ánh trăng rọi xuống trang giấy Tuyên Thành mỏng tang, để lộ những đường linh mạch ẩn hiện như sợi tơ vàng.',
+          '“Nếu thế gian này mọi công pháp đều bị các đại tông môn độc chiếm, ta sẽ tự viết nên Đạo Quyển khắc trên bia đá vĩnh cửu, ai có duyên đều có thể đọc, ai hộ đạo đều được chia phần linh khí.”',
+          'Vừa dứt nét cuối cùng, một ấn triện đỏ thẫm tự nhiên nổi lên giữa tờ giấy, phát ra tiếng ngân thanh thúy vang vọng khắp tầng mây.',
+        ],
+        translations: {
+          English: {
+            title: 'Chapter 1: Genesis of the Torn Scroll',
+            paragraphs: [
+              'On an autumn night atop Azure Cloud Peak, mist coiled around ancient pines like an ink-wash painting still wet on rice paper.',
+              'Shen Mo knelt before the ironwood desk, dipping his wolf-hair brush into the vermilion inkstone. Moonlight revealed shimmering spirit meridians woven into the rice paper.',
+              '“If the great sects hoard every cultivation manual, I shall inscribe an eternal scroll where every reader shares the spiritual yield.”',
+              'As his final stroke settled, a crimson seal blossomed across the parchment, echoing softly through the clouds.',
+            ],
+          },
+          中文: {
+            title: '第一章：残卷起源',
+            paragraphs: [
+              '十月夜色笼罩青云峰顶，云雾缠绕古松，宛如一幅未干的水墨画。',
+              '沈默跪在铁木案前，执狼毫轻蘸朱砂墨砚，月光照亮宣纸上若隐若现的灵脉金丝。',
+              '既宗门垄断功法，我便自书大道残卷，凡读卷护道者，皆得共鸣灵气。',
+              '最后一笔落下，纸面浮现一枚赤红古印，清鸣响彻九霄云层。',
+            ],
+          },
+        },
+      },
+      {
+        id: 'ctmd-2',
+        number: 2,
+        title: 'Chương 2: Ấn Ký Trên Bia Đá',
+        inkCost: 15,
+        mintedCount: 184,
+        maxMintSupply: 300,
+        publishedAt: '18/05/2026',
+        paragraphs: [
+          'Tin tức về một bộ tàn quyển tự sinh linh ấn nhanh chóng lan xuống tận bến đò Mặc Loan.',
+          'Những lữ khách phương xa mang theo mảnh mực tinh khiết đặt lên tế đàn, chỉ trong chớp mắt đã thu được bản sao nguyên vẹn không thể sửa đổi.',
+          'Từ đó, cái tên Mặc Loan trở thành bến đỗ của kẻ viết đạo và người tầm chương.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'truc-lam-nguyet-anh',
+    title: 'Trúc Lâm Nguyệt Ảnh',
+    author: 'Tô Cẩm Yên',
+    authorWallet: 'pi_test1q3m...2p9w',
+    format: 'truyen_chu',
+    genre: 'Ngôn Tình / Lãng Mạn',
+    languages: ['Tiếng Việt', 'English', '한국어'],
+    summary:
+      'Mỗi bức thư tình gửi qua bến sông sương khói đều được khắc dấu thời gian bất biến, chờ người năm ấy quay về mở phong ấn.',
+    stakedInk: 12300,
+    reads: 35600,
+    apyPercent: 14.2,
+    status: 'Đang ra',
+    coverVariant: 'bamboo_moon',
+    sealText: 'Yên',
+    chapters: [
+      {
+        id: 'tlna-1',
+        number: 1,
+        title: 'Chương 1: Đêm Trăng Rừng Trúc',
+        inkCost: 0,
+        mintedCount: 240,
+        maxMintSupply: 400,
+        publishedAt: '09/05/2026',
+        paragraphs: [
+          'Gió thu thổi qua rừng trúc sau hiên, từng chiếc lá khẽ chạm vào nhau tạo thành bản nhạc trầm buồn.',
+          'Nàng đặt phong thư niêm sáp đỏ lên bàn trà, nơi ánh trăng tròn vành vạnh soi rõ nét chữ thanh mảnh đã viết suốt ba mùa hoa nở.',
+          '“Chàng từng nói lời hứa khắc trên giấy sớm muộn cũng phai, vậy thiếp đem lời hứa này gửi vào sổ cái trăm năm của InkBay.”',
+        ],
+        translations: {
+          English: {
+            title: 'Chapter 1: Moonlit Bamboo Grove',
+            paragraphs: [
+              'Autumn wind swept through the bamboo grove behind the veranda, turning every rustling leaf into a quiet ballad.',
+              'She placed the crimson-sealed letter upon the tea table, moonlight illuminating three seasons of delicate brushwork.',
+              '“You once said ink on paper fades with time; so I etched our vow onto the century ledger of InkBay.”',
+            ],
+          },
+        },
+      },
+      {
+        id: 'tlna-2',
+        number: 2,
+        title: 'Chương 2: Phong Thư Không Đổi',
+        inkCost: 10,
+        mintedCount: 95,
+        maxMintSupply: 250,
+        publishedAt: '16/05/2026',
+        paragraphs: [
+          'Ba năm sau, con thuyền gỗ cập bến giữa buổi sớm sương giăng.',
+          'Chàng cầm mảnh thẻ ngọc xác nhận đúng chữ ký năm xưa, phong thư từ từ hé mở mùi trầm hương nguyên vẹn như ngày đầu.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'kiem-hoa-ky-luc',
+    title: 'Kiếm Họa Ký Lục',
+    author: 'Phong Hành Giả',
+    authorWallet: 'pi_test1q7n...5z1a',
+    format: 'truyen_tranh',
+    genre: 'Hành Động / Phiêu Lưu',
+    languages: ['Tiếng Việt', '日本語', 'English'],
+    summary:
+      'Truyện tranh thủy mặc kể về kiếm khách mất trí nhớ đi tìm bảy mảnh tranh cổ thất lạc giữa những thành trì trôi nổi.',
+    stakedInk: 15820,
+    reads: 29450,
+    apyPercent: 16.5,
+    status: 'Đang ra',
+    coverVariant: 'jade_sword',
+    sealText: 'Kiếm',
+    chapters: [
+      {
+        id: 'khkl-1',
+        number: 1,
+        title: 'Hồi 1: Nhất Kiếm Phá Sương',
+        inkCost: 0,
+        mintedCount: 410,
+        maxMintSupply: 500,
+        publishedAt: '14/05/2026',
+        panels: [
+          {
+            caption: 'Khung 1 · Đỉnh Lĩnh Vân Sương',
+            sceneType: 'mountain',
+            dialogue: '“Bảy bức cổ họa đều mang linh hồn kiếm ý. Kẻ nào gom đủ sẽ mở lại cổng Thiên Kiều.”',
+          },
+          {
+            caption: 'Khung 2 · Giao Tranh Trước Cổng Đá',
+            sceneType: 'duel',
+            dialogue: '“Thanh kiếm trong tay ngươi không chỉ chém sắt thép—nó đang viết lại ký ức của chính ngươi!”',
+          },
+          {
+            caption: 'Khung 3 · Vọng Nguyệt Lâu',
+            sceneType: 'pavilion',
+            dialogue: '“Hãy giữ lấy mảnh quyển thứ nhất. Đêm mai tại bến Mặc Loan, chúng ta sẽ tái ngộ.”',
+          },
+        ],
+      },
+      {
+        id: 'khkl-2',
+        number: 2,
+        title: 'Hồi 2: Lồng Đèn Phố Cổ',
+        inkCost: 20,
+        mintedCount: 120,
+        maxMintSupply: 300,
+        publishedAt: '21/05/2026',
+        panels: [
+          {
+            caption: 'Khung 1 · Đêm Hội Đèn Lồng',
+            sceneType: 'lantern',
+            dialogue: '“Giữa nghìn ánh đèn giấy dầu, chỉ có ấn triện đỏ mới dẫn tới kho tàng thật sự.”',
+          },
+          {
+            caption: 'Khung 2 · Bức Họa Thứ Hai',
+            sceneType: 'mountain',
+            dialogue: '“Chữ ký trên góc tranh... chính là nét bút của sư phụ!”',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'co-lien-tu-cac',
+    title: 'Cổ Liên Tự Các',
+    author: 'Minh Tịnh Nhi',
+    authorWallet: 'pi_test1q5c...4l8d',
+    format: 'truyen_chu',
+    genre: 'Tiên Hiệp / Huyền Huyễn',
+    languages: ['Tiếng Việt', '中文', '日本語'],
+    summary:
+      'Ngôi cổ tự ẩn sau rừng sen đá nắm giữ thư viện ngàn năm nơi các dịch giả cộng đồng nhận thưởng INK theo từng chương dịch.',
+    stakedInk: 9400,
+    reads: 21180,
+    apyPercent: 12.8,
+    status: 'Hoàn thành',
+    coverVariant: 'lotus_scroll',
+    sealText: 'Liên',
+    chapters: [
+      {
+        id: 'cltc-1',
+        number: 1,
+        title: 'Chương 1: Chuông Chiều Đầm Sen',
+        inkCost: 0,
+        mintedCount: 198,
+        maxMintSupply: 200,
+        publishedAt: '02/05/2026',
+        paragraphs: [
+          'Tiếng chuông đồng ngân vang qua đầm sen tàn, đánh thức những cuộn kinh cổ xếp ngay ngắn trên giá gỗ đàn hương.',
+          'Mỗi học trò bước vào Tàng Kinh Các đều mang theo một ngọn đèn nhỏ và lòng kiên nhẫn dịch lại cổ ngữ sang tiếng nói của quê hương mình.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'hoa-phung-ky',
+    title: 'Hỏa Phụng Ký',
+    author: 'Hàn Giang Vũ',
+    authorWallet: 'pi_test1q8r...9t2m',
+    format: 'truyen_tranh',
+    genre: 'Hành Động / Phiêu Lưu',
+    languages: ['Tiếng Việt', 'English', 'Español'],
+    summary:
+      'Những chiến binh mặc giáp giấy bùa bảo vệ hải cảng thương thuyền trước cơn bão yêu thú ngoài khơi Đông Hải.',
+    stakedInk: 7650,
+    reads: 18420,
+    apyPercent: 11.4,
+    status: 'Đang ra',
+    coverVariant: 'ink_phoenix',
+    sealText: 'Phụng',
+    chapters: [
+      {
+        id: 'hpk-1',
+        number: 1,
+        title: 'Hồi 1: Ngọn Lửa Bến Cảng',
+        inkCost: 0,
+        mintedCount: 155,
+        maxMintSupply: 400,
+        publishedAt: '19/05/2026',
+        panels: [
+          {
+            caption: 'Khung 1 · Bến Thuyền Lúc Bình Minh',
+            sceneType: 'pavilion',
+            dialogue: '“Cờ lệnh Chu Tước đã kéo lên! Toàn bộ thương thuyền lập tức neo vào vịnh trong!”',
+          },
+          {
+            caption: 'Khung 2 · Ngọn Giáo Xuyên Mây',
+            sceneType: 'duel',
+            dialogue: '“Chỉ cần còn một giọt mực linh lực, phòng tuyến cảng biển sẽ không lùi một bước.”',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'van-ly-dong-chu',
+    title: 'Vạn Lý Đồng Chu',
+    author: 'Lý Thanh Hà',
+    authorWallet: 'pi_test1q2k...7v6e',
+    format: 'truyen_chu',
+    genre: 'Ngôn Tình / Lãng Mạn',
+    languages: ['Tiếng Việt', 'English'],
+    summary:
+      'Chuyện tình giữa nữ họa sư bản đồ hàng hải và vị thuyền trưởng đi tìm vùng biển chưa từng được vẽ trên hải đồ.',
+    stakedInk: 6150,
+    reads: 14900,
+    apyPercent: 10.6,
+    status: 'Đang ra',
+    coverVariant: 'azure_sea',
+    sealText: 'Chu',
+    chapters: [
+      {
+        id: 'vldc-1',
+        number: 1,
+        title: 'Chương 1: Hải Đồ Chưa Khép Nét',
+        inkCost: 0,
+        mintedCount: 89,
+        maxMintSupply: 300,
+        publishedAt: '20/05/2026',
+        paragraphs: [
+          'Trên boong tàu gỗ thông còn vương mùi muối biển, nàng trải tấm da dê vẽ dở vùng biển phía Nam.',
+          '“Nếu anh tìm thấy hòn đảo ngoài chân trời, em sẽ dùng chính chiếc mỏ neo bút mực này khắc tên hai ta lên hải đồ.”',
+        ],
+      },
+    ],
+  },
+];
+
+export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
+  {
+    id: 'n1',
+    title: 'Chào mừng đến với InkBay Web3',
+    detail: 'Kết nối Pi Testnet hoặc nhận INK miễn phí trong mục Ví để bắt đầu stake truyện yêu thích.',
+    time: 'Vừa xong',
+    read: true,
+  },
+  {
+    id: 'n2',
+    title: 'Hệ sinh thái Pi Testnet sẵn sàng',
+    detail: 'Bạn có thể sáng tác truyện chữ, truyện tranh hoặc mở kho truyện mẫu trong mục Tủ sách.',
+    time: 'Hôm nay',
+    read: true,
+  },
+];
+
+export const INITIAL_TRANSACTIONS: TransactionRecord[] = [
+  {
+    id: 'tx-init-1',
+    type: 'faucet',
+    label: 'Khởi tạo sổ cái Pi Testnet',
+    amountInk: 0,
+    timestamp: 'Hôm nay',
+    txHash: '0x0000...inbay',
+  },
+];

@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --paper-base: #f2e8d5;
+    --paper-light: #f7f0e2;
+    --paper-aged: #e5d2b0;
+    --ink-black: #1c1916;
+    --ink-soft: #4e463c;
+    --ink-muted: #6d6253;
+    --ink-vermilion: #a41d15;
+    --ink-gold: #9a7736;
+  }
+
+  html,
+  body {
+    background-color: #f1e5ce;
+    color: #1c1916;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+}
+
+.font-serif-literary {
+  font-family: 'Noto Serif', Georgia, 'Times New Roman', serif;
+}
+
+.font-ui {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.font-mono-web3 {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Warm aged rice-paper parchment canvas with organic mottling & fiber texture */
+.parchment-canvas {
+  background-color: #f1e5ce;
+  background-image:
+    radial-gradient(ellipse at 16% 14%, rgba(255, 252, 244, 0.8) 0%, transparent 45%),
+    radial-gradient(ellipse at 85% 18%, rgba(214, 190, 149, 0.42) 0%, transparent 44%),
+    radial-gradient(ellipse at 50% 82%, rgba(206, 180, 138, 0.45) 0%, transparent 52%),
+    radial-gradient(ellipse at 12% 72%, rgba(220, 196, 156, 0.36) 0%, transparent 38%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(120, 92, 54, 0.015) 0px,
+      rgba(120, 92, 54, 0.015) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(180deg, #f4ebda 0%, #eee0c6 56%, #e7d5b5 100%);
+}
+
+/* Aged scroll parchment fill matching search bar & section banners */
+.aged-scroll-fill {
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(248, 237, 214, 0.85) 0%, rgba(232, 208, 168, 0.6) 68%, rgba(205, 174, 126, 0.78) 100%),
+    linear-gradient(
+      90deg,
+      #cfb07e 0%,
+      #e5cea6 12%,
+      #efe0c2 50%,
+      #e4cca2 88%,
+      #cbab77 100%
+    );
+  box-shadow:
+    inset 0 2px 6px rgba(68, 48, 24, 0.16),
+    inset 0 -2px 5px rgba(68, 48, 24, 0.14),
+    0 2px 5px rgba(40, 28, 14, 0.09);
+}
+
+/* Weathered mottled parchment genre chip matching reference */
+.genre-chip-fill {
+  background:
+    radial-gradient(ellipse at 25% 30%, rgba(250, 243, 228, 0.9) 0%, transparent 65%),
+    linear-gradient(
+      90deg,
+      #e4d1b1 0%,
+      #f2e8d4 16%,
+      #f1e5cc 84%,
+      #dfc9a6 100%
+    );
+  border: 1px solid #c2ab85;
+  box-shadow:
+    inset 0 0 8px rgba(124, 94, 56, 0.2),
+    0 1px 2px rgba(45, 32, 16, 0.07);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

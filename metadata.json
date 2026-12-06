@@ -1,0 +1,8 @@
+{
+  "name": "Remix InkBay",
+  "description": "Nền tảng đọc, viết và sở hữu truyện Web3 trên Pi Testnet.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
