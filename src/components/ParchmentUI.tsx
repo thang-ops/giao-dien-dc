@@ -574,7 +574,8 @@ export const StoryCoverArt: React.FC<{
   sealText: string;
   title: string;
   format: Story['format'];
-}> = ({ variant, sealText, title, format }) => {
+  customCoverUrl?: string;
+}> = ({ variant, sealText, title, format, customCoverUrl }) => {
   const palettes: Record<
     Story['coverVariant'],
     { bg: string; mountain: string; accent: string; sun: string }
@@ -618,6 +619,14 @@ export const StoryCoverArt: React.FC<{
   };
 
   const p = palettes[variant];
+
+  if (customCoverUrl) {
+    return (
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-sm border border-[#2c251e] bg-[#2a241e] shadow-sm">
+        <img src={customCoverUrl} alt={title} className="h-full w-full object-cover" />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -667,3 +676,258 @@ export const StoryCoverArt: React.FC<{
     </div>
   );
 };
+
+/* Primary Vermilion Calligraphy Action Button (replaces CSS-only pill buttons) */
+export const VermilionSealButton: React.FC<{
+  children: React.ReactNode;
+  onClick?: () => void;
+  type?: 'button' | 'submit' | 'reset';
+  disabled?: boolean;
+  className?: string;
+}> = ({ children, onClick, type = 'button', disabled = false, className = '' }) => (
+  <button
+    type={type}
+    onClick={onClick}
+    disabled={disabled}
+    className={`relative inline-flex min-h-[42px] items-center justify-center gap-2 px-5 py-2 text-[13.5px] font-semibold text-[#fdf8ee] whitespace-nowrap shrink-0 transition-transform duration-150 hover:brightness-105 active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1e1b18] cursor-pointer ${className}`}
+  >
+    <VermilionBrushStrokeBg />
+    <span className="relative z-10 inline-flex items-center gap-2">{children}</span>
+  </button>
+);
+
+/* Secondary Sumi-Ink Rice-Paper Action Button */
+export const SumiBrushButton: React.FC<{
+  children: React.ReactNode;
+  onClick?: () => void;
+  type?: 'button' | 'submit' | 'reset';
+  disabled?: boolean;
+  className?: string;
+  shapeSeed?: number;
+}> = ({
+  children,
+  onClick,
+  type = 'button',
+  disabled = false,
+  className = '',
+  shapeSeed = 0,
+}) => (
+  <button
+    type={type}
+    onClick={onClick}
+    disabled={disabled}
+    className={`relative inline-flex min-h-[40px] items-center justify-center gap-1.5 px-4 py-1.5 text-[13px] font-semibold text-[#24201c] whitespace-nowrap shrink-0 transition-transform duration-150 hover:brightness-97 active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a41d17] cursor-pointer ${className}`}
+  >
+    <FormatPillInkBg variantSeed={shapeSeed} />
+    <span className="relative z-10 inline-flex items-center gap-1.5">{children}</span>
+  </button>
+);
+
+/* Sub-screen Header with hand-brushed Back button */
+export const ScreenHeader: React.FC<{
+  title: string;
+  subtitle?: string;
+  onBack?: () => void;
+  backLabel?: string;
+  rightSlot?: React.ReactNode;
+}> = ({ title, subtitle, onBack, backLabel = 'Quay lại', rightSlot }) => (
+  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#2a241e]/15 pb-3.5">
+    <div className="min-w-0 flex-1">
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="mb-2 inline-flex min-h-[36px] items-center gap-1.5 text-[13px] font-semibold text-[#8e1711] transition-colors hover:text-[#63100b] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a41d17] cursor-pointer"
+        >
+          <span aria-hidden="true">←</span>
+          <span>{backLabel}</span>
+        </button>
+      )}
+      <h1 className="font-serif-literary text-[22px] font-bold tracking-tight text-[#1c1916] sm:text-[25px]">
+        {title}
+      </h1>
+      {subtitle && (
+        <p className="mt-0.5 text-[13.5px] leading-relaxed text-[#4e463c]">{subtitle}</p>
+      )}
+    </div>
+    {rightSlot && <div className="shrink-0">{rightSlot}</div>}
+  </div>
+);
+
+/* Square Vermilion Seal Stamp (Triện Đỏ) */
+export const SealStampBadge: React.FC<{
+  text: string;
+  size?: 'sm' | 'md';
+}> = ({ text, size = 'sm' }) => (
+  <span
+    className={`font-serif-literary inline-flex items-center justify-center rounded-[2px] border border-[#8e1711] bg-[#a41d17] font-bold text-[#faf4e8] shadow-xs select-none ${
+      size === 'md' ? 'px-2.5 py-1 text-[12px]' : 'px-1.5 py-0.5 text-[10.5px]'
+    }`}
+  >
+    {text}
+  </span>
+);
+
+/* Reusable Parchment Modal / Bottom Sheet Shell */
+export const ParchmentModalShell: React.FC<{
+  title: string;
+  subtitle?: string;
+  onClose: () => void;
+  children: React.ReactNode;
+  maxWidthClass?: string;
+  headerRight?: React.ReactNode;
+}> = ({
+  title,
+  subtitle,
+  onClose,
+  children,
+  maxWidthClass = 'max-w-2xl',
+  headerRight,
+}) => (
+  <div
+    className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-5"
+    role="dialog"
+    aria-modal="true"
+    aria-label={title}
+  >
+    <div
+      className={`parchment-canvas relative flex max-h-[92vh] w-full ${maxWidthClass} flex-col overflow-hidden rounded-t-2xl border-2 border-[#2a241e] shadow-2xl sm:rounded-lg`}
+    >
+      {/* Top Drag Handle on mobile */}
+      <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-[#2a241e]/25 sm:hidden" aria-hidden="true" />
+      <div className="flex items-center justify-between gap-3 border-b border-[#2a241e]/20 px-5 py-3.5">
+        <div className="min-w-0">
+          <h2 className="font-serif-literary truncate text-[18px] font-bold text-[#1e1b18] sm:text-[20px]">
+            {title}
+          </h2>
+          {subtitle && (
+            <p className="truncate text-[12px] text-[#5e5446]">{subtitle}</p>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {headerRight}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-[#1e1b18] transition-colors hover:bg-[#1e1b18]/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a41d17] cursor-pointer"
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+    </div>
+  </div>
+);
+
+/* Reusable Tab Bar using InkBrushButton */
+export const InkSegmentedTabs: React.FC<{
+  tabs: { key: string; label: string }[];
+  activeKey: string;
+  onChange: (key: string) => void;
+  className?: string;
+}> = ({ tabs, activeKey, onChange, className = '' }) => (
+  <div className={`no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap ${className}`}>
+    {tabs.map((tab, idx) => (
+      <InkBrushButton
+        key={tab.key}
+        active={activeKey === tab.key}
+        onClick={() => onChange(tab.key)}
+        shapeSeed={idx}
+      >
+        {tab.label}
+      </InkBrushButton>
+    ))}
+  </div>
+);
+
+/* Dark Charcoal Sumi-Ink Hero Card matching Sáng tác ("KÝ QUỸ TÁC PHẨM") & Hồ sơ ("CHỨNG CHỈ HIỆU LỰC") */
+export const DarkInkCard: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+}> = ({ children, className = '' }) => (
+  <div
+    className={`rounded-2xl bg-[#2c2720] px-5 py-4 text-[#f5ebd6] shadow-[0_6px_18px_rgba(24,18,12,0.22)] ${className}`}
+  >
+    {children}
+  </div>
+);
+
+/* Soft Translucent Cream Parchment Card matching Tủ sách KPI bar & empty states */
+export const SoftCreamCard: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+}> = ({ children, className = '' }) => (
+  <div
+    className={`rounded-2xl border border-[#cbb793] bg-[#f7efde]/88 px-4 py-3.5 text-[#1e1b18] shadow-[0_2px_8px_rgba(52,38,18,0.06)] ${className}`}
+  >
+    {children}
+  </div>
+);
+
+/* Full-width Golden Aged Scroll Brush Button matching "Xem chi tiết" inside DarkInkCard */
+export const GoldenBrushButton: React.FC<{
+  children: React.ReactNode;
+  onClick?: () => void;
+  type?: 'button' | 'submit' | 'reset';
+  className?: string;
+}> = ({ children, onClick, type = 'button', className = '' }) => (
+  <button
+    type={type}
+    onClick={onClick}
+    className={`relative flex min-h-[40px] w-full items-center justify-center gap-2 px-4 py-2 text-[13.5px] font-semibold text-[#1e1b18] transition-transform duration-150 hover:brightness-105 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e7d1aa] cursor-pointer ${className}`}
+  >
+    <DryBrushScrollBorder mode="search" />
+    <span className="relative z-10 inline-flex items-center gap-2">{children}</span>
+  </button>
+);
+
+/* Segmented Tab Bar wrapped inside a continuous aged dry-brush scroll track (matching Tủ sách & Sáng tác) */
+export const SegmentedInkTrack: React.FC<{
+  tabs: { key: string; label: string }[];
+  activeKey: string;
+  onChange: (key: string) => void;
+  className?: string;
+}> = ({ tabs, activeKey, onChange, className = '' }) => (
+  <div className={`relative flex min-h-[46px] items-center rounded-full p-1 ${className}`}>
+    <DryBrushScrollBorder mode="search" />
+    <div
+      className="no-scrollbar relative z-10 grid w-full auto-cols-fr grid-flow-col items-center gap-1 overflow-x-auto"
+    >
+      {tabs.map((tab, idx) => {
+        const isActive = activeKey === tab.key;
+        if (isActive) {
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => onChange(tab.key)}
+              className="relative inline-flex min-h-[36px] items-center justify-center px-3 py-1.5 text-[12.5px] font-semibold text-[#fdf8ee] whitespace-nowrap transition-transform active:scale-[0.98] cursor-pointer sm:text-[13px]"
+            >
+              <VermilionBrushStrokeBg />
+              <span className="relative z-10">{tab.label}</span>
+            </button>
+          );
+        }
+        return (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => onChange(tab.key)}
+            className="relative inline-flex min-h-[36px] items-center justify-center px-2.5 py-1.5 text-[12.5px] font-medium text-[#24201c] whitespace-nowrap transition-colors hover:text-[#8e1711] cursor-pointer sm:text-[13px]"
+          >
+            {tabs.length <= 4 && idx > 0 && (
+              <span className="sr-only">|</span>
+            )}
+            <span className="relative z-10">{tab.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  </div>
+);
+
+

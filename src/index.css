@@ -14,7 +14,7 @@
 
   html,
   body {
-    background-color: #f1e5ce;
+    background-color: #f6efe2;
     color: #1c1916;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -35,22 +35,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Warm aged rice-paper parchment canvas with organic mottling & fiber texture */
+/* Warm rice-paper parchment canvas harmonized with the thủy mặc painting */
 .parchment-canvas {
-  background-color: #f1e5ce;
+  background-color: #f6efe2;
   background-image:
-    radial-gradient(ellipse at 16% 14%, rgba(255, 252, 244, 0.8) 0%, transparent 45%),
-    radial-gradient(ellipse at 85% 18%, rgba(214, 190, 149, 0.42) 0%, transparent 44%),
-    radial-gradient(ellipse at 50% 82%, rgba(206, 180, 138, 0.45) 0%, transparent 52%),
-    radial-gradient(ellipse at 12% 72%, rgba(220, 196, 156, 0.36) 0%, transparent 38%),
-    repeating-linear-gradient(
-      0deg,
-      rgba(120, 92, 54, 0.015) 0px,
-      rgba(120, 92, 54, 0.015) 1px,
-      transparent 1px,
-      transparent 3px
-    ),
-    linear-gradient(180deg, #f4ebda 0%, #eee0c6 56%, #e7d5b5 100%);
+    radial-gradient(ellipse at 16% 14%, rgba(255, 253, 247, 0.72) 0%, transparent 48%),
+    radial-gradient(ellipse at 85% 18%, rgba(226, 210, 182, 0.28) 0%, transparent 44%),
+    radial-gradient(ellipse at 50% 82%, rgba(220, 201, 168, 0.3) 0%, transparent 52%),
+    linear-gradient(180deg, #f8f2e6 0%, #f4ead7 58%, #eee0c6 100%);
 }
 
 /* Aged scroll parchment fill matching search bar & section banners */

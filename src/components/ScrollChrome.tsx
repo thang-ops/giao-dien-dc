@@ -261,58 +261,15 @@ export const InkBayLogo: React.FC<{ onClick?: () => void }> = ({ onClick }) => {
     <button
       type="button"
       onClick={onClick}
-      className="group flex items-center gap-2.5 rounded-md px-0.5 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a41d17] cursor-pointer"
+      aria-label="InkBay — Đọc · Viết · Sở hữu"
+      className="group relative flex shrink-0 items-center rounded-md text-left transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a41d17] cursor-pointer"
     >
-      <svg
-        viewBox="0 0 64 64"
-        className="h-11 w-11 shrink-0 transition-transform duration-200 group-hover:scale-[1.03] sm:h-12 sm:w-12"
-        fill="none"
-        aria-hidden="true"
-      >
-        <circle cx="32" cy="11" r="4.3" stroke="#9e1a13" strokeWidth="2.8" />
-        <path d="M22.5 18.5H41.5" stroke="#9e1a13" strokeWidth="2.8" strokeLinecap="round" />
-        <path d="M32 16L41 31L36.5 47H27.5L23 31L32 16Z" fill="#9e1a13" />
-        <line
-          x1="32"
-          y1="18"
-          x2="32"
-          y2="30"
-          stroke="#f3ead8"
-          strokeWidth="1.7"
-          strokeLinecap="round"
+      <div className="relative aspect-[954/466] h-[66px] overflow-hidden sm:h-[82px]">
+        <img
+          src="/assets/aistudio/image_0015b5ec.png"
+          alt="InkBay — ĐỌC · VIẾT · SỞ HỮU"
+          className="pointer-events-none absolute -top-[37.5%] -left-[13.21%] h-auto w-[125.79%] max-w-none select-none mix-blend-multiply brightness-[1.06] contrast-[1.08]"
         />
-        <circle cx="32" cy="31.5" r="2.2" fill="#f3ead8" />
-        <path
-          d="M12 37C13 48.5 22 55 32 55C42 55 51 48.5 52 37"
-          stroke="#9e1a13"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-        />
-        <path
-          d="M9 40L12 34L17 38.5"
-          stroke="#9e1a13"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M55 40L52 34L47 38.5"
-          stroke="#9e1a13"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="15" cy="24" r="1.4" fill="#9e1a13" opacity="0.78" />
-        <circle cx="48" cy="26" r="1.1" fill="#9e1a13" opacity="0.65" />
-      </svg>
-
-      <div className="flex flex-col leading-none">
-        <span className="font-serif-literary text-[28px] font-semibold tracking-tight text-[#1c1916] sm:text-[31px]">
-          InkBay
-        </span>
-        <span className="mt-1 text-[10px] font-medium tracking-[0.14em] text-[#3f382f] sm:text-[10.5px]">
-          ĐỌC · VIẾT · SỞ HỮU
-        </span>
       </div>
     </button>
   );
@@ -334,7 +291,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   onLogoClick,
 }) => {
   return (
-    <header className="relative z-20 mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-4 pt-2.5 pb-2 sm:px-8">
+    <header className="relative z-20 mx-auto flex w-full max-w-4xl items-center justify-between gap-2 px-4 pt-1.5 pb-1 sm:gap-4 sm:px-8 sm:pt-2">
       <InkBayLogo onClick={onLogoClick} />
 
       <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
@@ -390,91 +347,19 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   );
 };
 
-/* Misty ink-wash mountain & pine trees landscape matching reference right side */
+/* Misty ink-wash mountain, pine trees & stream landscape backdrop (Ảnh 1) */
 export const InkMountainBackdrop: React.FC = () => {
   return (
     <div
-      className="pointer-events-none fixed right-0 bottom-12 z-0 h-[66vh] w-[92vw] max-w-[820px] overflow-hidden opacity-90 select-none sm:h-[70vh]"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#f6efe2] select-none"
       aria-hidden="true"
     >
-      <svg
-        viewBox="0 0 820 640"
-        className="h-full w-full object-cover object-right-bottom"
-        preserveAspectRatio="xMaxYMax slice"
-        fill="none"
-      >
-        <defs>
-          <linearGradient id="mistMountainFar" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#9c9487" stopOpacity="0.38" />
-            <stop offset="68%" stopColor="#bcb3a4" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#f1e5ce" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id="mistMountainMid" x1="0.2" y1="0" x2="0.5" y2="1">
-            <stop offset="0%" stopColor="#7f786c" stopOpacity="0.46" />
-            <stop offset="72%" stopColor="#aaa192" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#f1e5ce" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id="mistMountainNear" x1="0.3" y1="0" x2="0.6" y2="1">
-            <stop offset="0%" stopColor="#615a4f" stopOpacity="0.52" />
-            <stop offset="80%" stopColor="#948b7e" stopOpacity="0.16" />
-            <stop offset="100%" stopColor="#f1e5ce" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id="pineCliff" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#4c463d" stopOpacity="0.72" />
-            <stop offset="100%" stopColor="#7d7569" stopOpacity="0.24" />
-          </linearGradient>
-          <filter id="inkSoftBlur" x="-10%" y="-10%" width="120%" height="120%">
-            <feGaussianBlur stdDeviation="2.8" />
-          </filter>
-        </defs>
-
-        <path
-          d="M160 320 C235 270, 305 185, 368 155 C405 138, 430 185, 468 205 C520 225, 585 95, 650 58 C692 34, 730 112, 770 95 L820 82 L820 480 L120 480 Z"
-          fill="url(#mistMountainFar)"
-          filter="url(#inkSoftBlur)"
-        />
-        <path
-          d="M250 400 C330 345, 405 245, 472 205 C504 186, 530 228, 572 218 C620 205, 682 122, 748 100 L820 92 L820 520 L210 520 Z"
-          fill="url(#mistMountainMid)"
-          filter="url(#inkSoftBlur)"
-        />
-        <path
-          d="M350 455 C440 392, 525 295, 602 250 C650 222, 692 262, 748 228 L820 192 L820 580 L310 580 Z"
-          fill="url(#mistMountainNear)"
-        />
-        <ellipse cx="520" cy="378" rx="280" ry="42" fill="#f1e5ce" opacity="0.62" filter="url(#inkSoftBlur)" />
-        <ellipse cx="380" cy="430" rx="220" ry="34" fill="#f1e5ce" opacity="0.65" filter="url(#inkSoftBlur)" />
-
-        <path
-          d="M465 555 C512 522, 578 495, 642 478 C684 468, 720 442, 758 430 L820 422 L820 610 L430 610 Z"
-          fill="url(#pineCliff)"
-          opacity="0.72"
-        />
-
-        <g opacity="0.78">
-          <path d="M625 488 C622 460, 626 428, 620 394" stroke="#3c3730" strokeWidth="4" strokeLinecap="round" />
-          <path d="M622 436 C600 428, 586 430, 574 436" stroke="#3c3730" strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M621 414 C644 406, 658 408, 670 414" stroke="#3c3730" strokeWidth="2.3" strokeLinecap="round" />
-          <ellipse cx="619" cy="388" rx="28" ry="11" fill="#443f36" opacity="0.82" />
-          <ellipse cx="585" cy="430" rx="25" ry="9" fill="#4e483e" opacity="0.78" />
-          <ellipse cx="660" cy="410" rx="24" ry="9" fill="#494339" opacity="0.76" />
-          <ellipse cx="628" cy="408" rx="22" ry="8" fill="#3f3a31" opacity="0.74" />
-        </g>
-
-        <g opacity="0.84">
-          <path d="M726 452 C722 406, 730 356, 720 308" stroke="#37322b" strokeWidth="4.5" strokeLinecap="round" />
-          <path d="M723 378 C696 368, 678 372, 662 380" stroke="#37322b" strokeWidth="2.6" strokeLinecap="round" />
-          <path d="M724 346 C752 336, 770 340, 786 348" stroke="#37322b" strokeWidth="2.5" strokeLinecap="round" />
-          <ellipse cx="720" cy="300" rx="35" ry="13" fill="#3f3a31" opacity="0.85" />
-          <ellipse cx="678" cy="373" rx="31" ry="11" fill="#484238" opacity="0.8" />
-          <ellipse cx="768" cy="342" rx="29" ry="10" fill="#464036" opacity="0.8" />
-          <ellipse cx="730" cy="324" rx="27" ry="10" fill="#3a352c" opacity="0.78" />
-        </g>
-
-        <path d="M350 554 H525" stroke="#7d7466" strokeWidth="1.5" strokeLinecap="round" opacity="0.45" />
-        <path d="M405 568 H620" stroke="#7d7466" strokeWidth="1.2" strokeLinecap="round" opacity="0.35" />
-        <path d="M495 582 H735" stroke="#7d7466" strokeWidth="1.4" strokeLinecap="round" opacity="0.3" />
-      </svg>
+      <img
+        src="/assets/aistudio/image_29213b05.png"
+        alt=""
+        className="h-full w-full object-cover object-[right_52%] opacity-95"
+      />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#f6efe2]/30 via-transparent to-[#f3ead8]/25" />
     </div>
   );
 };
