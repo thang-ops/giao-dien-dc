@@ -6,7 +6,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Edit3,
-  Feather,
   Info,
   Plus,
   Send,
@@ -15,6 +14,7 @@ import {
   CertRecord,
   Story,
   StoryChapter,
+  StoryComment,
   StoryFormat,
   StoryGenre,
   TranslationJob,
@@ -105,10 +105,13 @@ interface StudioViewsProps {
   certs: CertRecord[];
   translationJobs: TranslationJob[];
   myReports: ViolationReport[];
+  comments: StoryComment[];
   onPublishStory: (newStory: Story) => void;
   onUpdateStory: (storyId: string, patch: Partial<Story>) => void;
-  onAddChapter: (storyId: string, chapter: StoryChapter) => void;
+  onDeleteStory: (storyId: string) => void;
+  onAddChapter: (storyId: string, chapter: StoryChapter, nextStatus?: Story['status']) => void;
   onUpdateChapter: (storyId: string, chapterId: string, patch: Partial<StoryChapter>) => void;
+  onAddComment: (storyId: string, content: string) => void;
   onCreateTranslationJob: (
     storyId: string,
     storyTitle: string,
@@ -140,12 +143,6 @@ type StudioSubMode =
   | { type: 'author_translation' }
   | { type: 'translator_center' };
 
-const calcSuggestedUnlockInk = (wordCount: number, format: StoryFormat): number => {
-  if (format === 'truyen_tranh') return Math.max(10, Math.min(35, Math.round(wordCount / 25)));
-  if (wordCount < 150) return 0;
-  return Math.max(5, Math.min(25, Math.round(wordCount / 120)));
-};
-
 export const StudioViews: React.FC<StudioViewsProps> = ({
   username,
   inkBalance,
@@ -153,10 +150,13 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
   certs,
   translationJobs,
   myReports,
+  comments,
   onPublishStory,
   onUpdateStory,
+  onDeleteStory,
   onAddChapter,
   onUpdateChapter,
+  onAddComment,
   onCreateTranslationJob,
   onClaimTranslationJob,
   onSubmitTranslationJob,
@@ -217,15 +217,31 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
   const [worksOriginFilter, setWorksOriginFilter] = useState<'all' | 'original' | 'web2'>('all');
 
   // Write Chapter Screen States (MWriteChapterView)
+  const [newChNumber, setNewChNumber] = useState(1);
   const [newChTitle, setNewChTitle] = useState('');
   const [newChBody, setNewChBody] = useState('');
-  const [newChCost, setNewChCost] = useState('10');
-  const [newChSupply, setNewChSupply] = useState('300');
+  const [newChCost, setNewChCost] = useState('12');
+  const [newChStoryStatus, setNewChStoryStatus] = useState<'Đang ra' | 'Hoàn thành'>('Đang ra');
 
-  // Edit Story States (MEditStoryView + EditChapterSection)
-  const [editingChapter, setEditingChapter] = useState<StoryChapter | null>(null);
+  // Story Card Modals (Cộng đồng & Xóa truyện)
+  const [communityStoryId, setCommunityStoryId] = useState<string | null>(null);
+  const [communityInput, setCommunityInput] = useState('');
+  const [deleteConfirmStoryId, setDeleteConfirmStoryId] = useState<string | null>(null);
+  const [deleteConfirmChecked, setDeleteConfirmChecked] = useState(false);
+
+  // Edit Story States (Quản lý: CHỈNH SỬA TRUYỆN)
+  const [editTitle, setEditTitle] = useState('');
   const [editSummary, setEditSummary] = useState('');
-  const [editStatus, setEditStatus] = useState<'Đang ra' | 'Hoàn thành'>('Đang ra');
+  const [editGenre, setEditGenre] = useState<StoryGenre>('Tiên Hiệp / Huyền Huyễn');
+  const [editOriginType, setEditOriginType] = useState<'original' | 'web2'>('original');
+  const [editLanguage, setEditLanguage] = useState<TranslationLanguage>('Tiếng Việt');
+  const [editCoverPreset, setEditCoverPreset] = useState<
+    'misty_port' | 'violet_night' | 'ember' | 'old_paper'
+  >('misty_port');
+  const [editCoverUrl, setEditCoverUrl] = useState('');
+  const [editSelectedChapterId, setEditSelectedChapterId] = useState<string | null>(null);
+  const [showEditChapterPicker, setShowEditChapterPicker] = useState(false);
+  const [showEditLangModal, setShowEditLangModal] = useState(false);
   const [editChTitle, setEditChTitle] = useState('');
   const [editChBody, setEditChBody] = useState('');
   const [editChCost, setEditChCost] = useState('0');
@@ -995,7 +1011,7 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
     );
   }
 
-  /* SUB-SCREEN: MWriteChapterView */
+  /* SUB-SCREEN: MWriteChapterView (Matches Screenshots 2 & 3) */
   if (mode.type === 'write_chapter') {
     const targetStory = stories.find((s) => s.id === mode.storyId);
     if (!targetStory) {
@@ -1003,55 +1019,105 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
       return null;
     }
     const wordCount = newChBody.trim() ? newChBody.trim().split(/\s+/).length : 0;
-    const suggested = calcSuggestedUnlockInk(wordCount, targetStory.format);
-    const nextNum = targetStory.chapters.length + 1;
+    const charCount = newChBody.length;
+    const paragraphCount = newChBody.trim()
+      ? newChBody
+          .split(/\n\s*\n|\n/)
+          .map((p) => p.trim())
+          .filter(Boolean).length
+      : 0;
+    const prevChapter = targetStory.chapters[targetStory.chapters.length - 1];
+    const parsedCost = Math.max(0, Number(newChCost) || 0);
+    const originLang = targetStory.languages[0] || 'Tiếng Việt';
 
-    const handlePublishChapter = (e: React.FormEvent) => {
-      e.preventDefault();
-      if (!newChTitle.trim() || newChBody.trim().length < 20) {
-        notify('Tiêu đề không được trống và nội dung chương cần tối thiểu 20 ký tự.');
+    const publishValidationError = (() => {
+      if (!newChTitle.trim()) return 'Thiếu tiêu đề chương.';
+      if (newChBody.trim().length < 20) return 'Nội dung chương cần tối thiểu 20 ký tự.';
+      return null;
+    })();
+
+    const saveChapter = (asDraft: boolean) => {
+      if (!asDraft && publishValidationError) {
+        notify(`Chưa thể xuất bản: ${publishValidationError}`);
         return;
       }
+      if (asDraft && !newChTitle.trim() && !newChBody.trim()) {
+        notify('Hãy nhập ít nhất tiêu đề hoặc vài dòng nội dung trước khi lưu nháp.');
+        return;
+      }
+      const resolvedTitle =
+        newChTitle.trim() || `Chương ${newChNumber}: Bản nháp đang viết`;
+      const paragraphs = newChBody.trim()
+        ? newChBody
+            .split('\n')
+            .map((p) => p.trim())
+            .filter(Boolean)
+        : ['Bản nháp chương đang được biên tập.'];
+
       const ch: StoryChapter = {
         id: `${targetStory.id}-ch-${Date.now()}`,
-        number: nextNum,
-        title: newChTitle.trim(),
-        inkCost: Math.max(0, Number(newChCost) || 0),
-        mintedCount: 1,
-        maxMintSupply: Math.max(50, Number(newChSupply) || 300),
-        publishedAt: 'Vừa xong',
-        paragraphs:
-          targetStory.format === 'truyen_chu'
-            ? newChBody
-                .split('\n')
-                .map((p) => p.trim())
-                .filter(Boolean)
-            : undefined,
+        number: newChNumber,
+        title: resolvedTitle,
+        inkCost: parsedCost,
+        mintedCount: asDraft ? 0 : 1,
+        maxMintSupply: 500,
+        publishedAt: asDraft ? 'Bản nháp' : 'Vừa xong',
+        isDraft: asDraft,
+        paragraphs: targetStory.format === 'truyen_chu' ? paragraphs : undefined,
         panels:
           targetStory.format === 'truyen_tranh'
             ? [
                 {
-                  caption: `Khung 1 · Chương ${nextNum}`,
+                  caption: `Khung 1 · Chương ${newChNumber}`,
                   sceneType: 'duel',
-                  dialogue: newChBody.trim(),
+                  dialogue: paragraphs.join(' '),
                 },
               ]
             : undefined,
       };
-      onAddChapter(targetStory.id, ch);
+      onAddChapter(targetStory.id, ch, newChStoryStatus);
       setNewChTitle('');
       setNewChBody('');
       setMode({ type: 'hub', tab: 'works' });
-      notify(`Đã đăng ${ch.title} cho "${targetStory.title}"!`);
+      notify(
+        asDraft
+          ? `Đã lưu bản nháp "${ch.title}" cho "${targetStory.title}".`
+          : `Đã xuất bản ${ch.title} cho "${targetStory.title}"!`
+      );
     };
 
     return (
-      <div className="relative z-10 mx-auto w-full max-w-4xl space-y-5 px-4 pt-2 pb-28 sm:px-8">
-        <ScreenHeader
-          title={`Viết Chương ${nextNum} · ${targetStory.title}`}
-          subtitle="Gợi ý giá mở khóa tự động theo dung lượng"
-          onBack={() => setMode({ type: 'hub', tab: 'works' })}
-        />
+      <div className="relative z-10 mx-auto w-full max-w-4xl space-y-4 px-4 pt-2 pb-28 sm:px-8">
+        <button
+          type="button"
+          onClick={() => setMode({ type: 'hub', tab: 'works' })}
+          className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#4e463c] hover:text-[#1e1b18] cursor-pointer"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Quay lại Tác phẩm</span>
+        </button>
+
+        {/* Dark Charcoal Hero Card */}
+        <DarkInkCard className="space-y-2.5">
+          <p className="text-[12px] font-medium text-[#cbb692]">Viết chương mới</p>
+          <h1 className="font-serif-literary text-[22px] font-semibold text-[#f5ebd6] sm:text-[24px]">
+            {targetStory.title}
+          </h1>
+          <p className="text-[13px] text-[#b4a895]">
+            {targetStory.chapters.length} chương hiện có
+          </p>
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <span className="rounded-full bg-[#9c1811] px-3 py-1 text-[12px] font-semibold text-[#fdf8ee]">
+              Chương kế tiếp {newChNumber}
+            </span>
+            <span className="rounded-full bg-[#f4ebd8] px-3 py-1 text-[12px] font-medium text-[#1e1b18]">
+              · Định dạng: {targetStory.format === 'truyen_tranh' ? 'Truyện tranh' : 'Truyện chữ'}
+            </span>
+            <span className="rounded-full bg-[#f4ebd8] px-3 py-1 text-[12px] font-medium text-[#1e1b18]">
+              · Ngôn ngữ gốc: {originLang}
+            </span>
+          </div>
+        </DarkInkCard>
 
         {toastMsg && (
           <ParchmentScrollBox className="p-3 text-[13.5px] font-medium text-[#8e1711]">
@@ -1059,94 +1125,200 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           </ParchmentScrollBox>
         )}
 
-        <ParchmentScrollBox className="p-4 sm:p-6">
-          <form onSubmit={handlePublishChapter} className="space-y-4">
-            <div>
-              <label className="mb-1 block text-[13px] font-semibold text-[#1e1b18]">
-                Tiêu đề chương
+        {/* Card 1: SỐ CHƯƠNG * & TIÊU ĐỀ CHƯƠNG * */}
+        <SoftCreamCard className="p-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[auto_1fr] sm:items-end">
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+                SỐ CHƯƠNG *
+              </label>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setNewChNumber((n) => Math.max(1, n - 1))}
+                  aria-label="Giảm số chương"
+                  className="flex h-10 w-8 items-center justify-center rounded-lg text-[18px] font-medium text-[#2c2620] hover:bg-[#e7d7b8]/60 cursor-pointer"
+                >
+                  −
+                </button>
+                <div className="font-mono-web3 flex h-10 min-w-[64px] items-center justify-center rounded-xl border border-[#2a241e] bg-[#f7f0e2] px-3 text-[14.5px] font-semibold text-[#1e1b18]">
+                  {newChNumber}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNewChNumber((n) => n + 1)}
+                  aria-label="Tăng số chương"
+                  className="flex h-10 w-8 items-center justify-center rounded-lg text-[18px] font-medium text-[#2c2620] hover:bg-[#e7d7b8]/60 cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div className="min-w-0 space-y-1.5">
+              <label className="block text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+                TIÊU ĐỀ CHƯƠNG *
               </label>
               <input
                 type="text"
                 value={newChTitle}
                 onChange={(e) => setNewChTitle(e.target.value)}
-                placeholder={`Ví dụ: Chương ${nextNum}: Đạp Mây Vượt Biển`}
-                className="w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[14px] text-[#1e1b18]"
+                placeholder="Tiêu đề chương mới"
+                className="h-10 w-full rounded-xl border border-[#2a241e] bg-[#f7f0e2] px-3.5 text-[14px] text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
               />
             </div>
+          </div>
+        </SoftCreamCard>
 
-            <div>
-              <div className="mb-1 flex items-center justify-between text-[13px]">
-                <label className="font-semibold text-[#1e1b18]">
-                  {targetStory.format === 'truyen_tranh'
-                    ? 'Lời thoại / Kịch bản khung tranh'
-                    : 'Nội dung chương truyện'}
-                </label>
-                <span className="font-mono-web3 text-[12px] text-[#5e5446]">
-                  {wordCount} từ · Gợi ý: {suggested} INK
-                </span>
-              </div>
-              <textarea
-                rows={8}
-                value={newChBody}
-                onChange={(e) => setNewChBody(e.target.value)}
-                placeholder="Nhập nội dung chương mới tại đây..."
-                className="font-serif-literary w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2.5 text-[15px] leading-relaxed text-[#1e1b18]"
-              />
-            </div>
+        {/* Card 2: GIÁ MỞ KHÓA */}
+        <SoftCreamCard className="space-y-2.5 p-4">
+          <p className="text-[11px] font-semibold tracking-[0.06em] text-[#5e5446] uppercase">
+            GIÁ MỞ KHÓA
+          </p>
+          <div className="flex items-center gap-2.5">
+            <input
+              type="number"
+              min="0"
+              value={newChCost}
+              onChange={(e) => setNewChCost(e.target.value)}
+              aria-label="Giá mở khóa INK"
+              className="font-mono-web3 h-10 w-24 rounded-xl border border-[#2a241e] bg-[#f7f0e2] px-3 text-center text-[14.5px] font-semibold text-[#1e1b18] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+            />
+            <span className="font-serif-literary text-[13px] font-medium text-[#7c5c22]">INK</span>
+          </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <div className="mb-1 flex items-center justify-between">
-                  <label className="text-[13px] font-semibold text-[#1e1b18]">
-                    Phí mở khóa (INK)
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setNewChCost(String(suggested))}
-                    className="text-[12px] font-semibold text-[#8e1711] underline cursor-pointer"
-                  >
-                    Dùng gợi ý ({suggested} INK)
-                  </button>
-                </div>
-                <input
-                  type="number"
-                  min="0"
-                  value={newChCost}
-                  onChange={(e) => setNewChCost(e.target.value)}
-                  className="font-mono-web3 w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[14px] text-[#1e1b18]"
-                />
-              </div>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { value: 0, label: 'Miễn phí' },
+              { value: 6, label: '6 INK' },
+              { value: 12, label: '12 INK' },
+              { value: 24, label: '24 INK' },
+            ].map((preset) => {
+              const isSelected = parsedCost === preset.value;
+              return (
+                <button
+                  key={preset.value}
+                  type="button"
+                  onClick={() => setNewChCost(String(preset.value))}
+                  className={`rounded-full px-3.5 py-1 text-[12.5px] font-medium transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#9c1811] text-[#fdf8ee]'
+                      : 'border border-[#8e8475] bg-[#f7f0e2] text-[#24201c] hover:bg-[#ede0c8]'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
 
-              <div>
-                <label className="mb-1 block text-[13px] font-semibold text-[#1e1b18]">
-                  Giới hạn ấn bản NFT chương
-                </label>
-                <input
-                  type="number"
-                  min="50"
-                  value={newChSupply}
-                  onChange={(e) => setNewChSupply(e.target.value)}
-                  className="font-mono-web3 w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[14px] text-[#1e1b18]"
-                />
-              </div>
-            </div>
+          <p className="text-[12.5px] font-semibold text-[#1e1b18]">
+            {prevChapter
+              ? `Tự nhận diện ${prevChapter.inkCost} INK từ chương ${prevChapter.number}`
+              : 'Chương đầu tiên · tùy chọn miễn phí hoặc đặt giá INK'}
+          </p>
+          <p className="text-[12px] text-[#5e5446]">
+            Bạn có thể sửa giá. Giá các chương cũ giữ nguyên, không in thêm INK.
+          </p>
+        </SoftCreamCard>
 
-            <div className="flex justify-end gap-2">
-              <SumiBrushButton onClick={() => setMode({ type: 'hub', tab: 'works' })}>
-                Hủy
-              </SumiBrushButton>
-              <VermilionSealButton type="submit">
-                <Feather className="h-4 w-4" />
-                <span>Xuất bản Chương {nextNum}</span>
-              </VermilionSealButton>
-            </div>
-          </form>
-        </ParchmentScrollBox>
+        {/* Card 3: NỘI DUNG CHƯƠNG * */}
+        <SoftCreamCard className="space-y-2 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+              {targetStory.format === 'truyen_tranh'
+                ? 'KỊCH BẢN / MÔ TẢ TRANG ẢNH 1080PX *'
+                : 'NỘI DUNG CHƯƠNG *'}
+            </label>
+            <span className="text-[12px] text-[#5e5446] tabular-nums">
+              {wordCount} từ · {charCount} ký tự · {paragraphCount} đoạn
+            </span>
+          </div>
+          <textarea
+            rows={9}
+            value={newChBody}
+            onChange={(e) => setNewChBody(e.target.value)}
+            placeholder="Viết hoặc dán nội dung chương. Cách nhau một dòng trống giữa các đoạn..."
+            className="font-serif-literary w-full rounded-xl border border-[#2a241e] bg-[#f7f0e2]/70 p-3.5 text-[15px] leading-relaxed text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+          />
+          <p className="text-[12px] leading-relaxed text-[#5e5446]">
+            Viết hoặc dán nội dung chương. Cách nhau một dòng trống giữa các đoạn...
+          </p>
+        </SoftCreamCard>
+
+        {/* Card 4: TÌNH TRẠNG TRUYỆN * */}
+        <SoftCreamCard className="space-y-2.5 p-4">
+          <p className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+            TÌNH TRẠNG TRUYỆN *
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {(['Đang ra', 'Hoàn thành'] as const).map((statusOpt) => {
+              const active = newChStoryStatus === statusOpt;
+              return (
+                <button
+                  key={statusOpt}
+                  type="button"
+                  onClick={() => setNewChStoryStatus(statusOpt)}
+                  className={`rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#9c1811] text-[#fdf8ee]'
+                      : 'border border-[#8e8475] bg-[#f7f0e2] text-[#1e1b18] hover:bg-[#ede0c8]'
+                  }`}
+                >
+                  {statusOpt}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[12px] text-[#5e5446]">
+            Bắt buộc chọn tình trạng truyện trước khi xuất bản chương.
+          </p>
+        </SoftCreamCard>
+
+        {/* Card 5: Checklist & Guarantees */}
+        <SoftCreamCard className="space-y-1.5 p-4 text-[12.5px]">
+          <p className="flex items-center gap-2 font-medium text-[#1f6a43]">
+            <Check className="h-3.5 w-3.5 shrink-0" />
+            <span>Không kèm bài test khi đăng hoặc cập nhật chương.</span>
+          </p>
+          <p className="flex items-center gap-2 font-medium text-[#1e1b18]">
+            <Check className="h-3.5 w-3.5 shrink-0 text-[#5e5446]" />
+            <span>Định dạng đã khóa sau khi xuất bản.</span>
+          </p>
+          <p className="flex items-center gap-2 text-[#5e5446]">
+            <Check className="h-3.5 w-3.5 shrink-0 text-[#7d7364]" />
+            <span>Ký quỹ đã đặt trước đó được giữ nguyên.</span>
+          </p>
+        </SoftCreamCard>
+
+        {/* Bottom Publish / Draft Bar */}
+        <SoftCreamCard className="space-y-3 p-4">
+          {publishValidationError && (
+            <p className="text-[12.5px] font-medium text-[#9c1811]">
+              Chưa thể xuất bản: {publishValidationError}
+            </p>
+          )}
+          <div className="grid grid-cols-2 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => saveChapter(true)}
+              className="flex min-h-[42px] w-full items-center justify-center rounded-xl text-[14px] font-medium text-[#1e1b18] transition-colors hover:bg-[#e7d7b8]/60 cursor-pointer"
+            >
+              Lưu nháp
+            </button>
+            <VermilionSealButton
+              onClick={() => saveChapter(false)}
+              className="w-full"
+            >
+              Xuất bản chương
+            </VermilionSealButton>
+          </div>
+        </SoftCreamCard>
       </div>
     );
   }
 
-  /* SUB-SCREEN: MEditStoryView + EditChapterSection */
+  /* SUB-SCREEN: Quản lý (CHỈNH SỬA TRUYỆN - Matches 4 Reference Screenshots) */
   if (mode.type === 'edit_story') {
     const targetStory = stories.find((s) => s.id === mode.storyId);
     if (!targetStory) {
@@ -1154,179 +1326,788 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
       return null;
     }
 
+    const activePreset =
+      COVER_PRESETS.find((c) => c.key === editCoverPreset) || COVER_PRESETS[0];
+    const originLangMeta =
+      ORIGIN_LANGUAGE_OPTIONS.find((l) => l.value === editLanguage) ||
+      ORIGIN_LANGUAGE_OPTIONS[0];
+    const selectedChapter =
+      targetStory.chapters.find((c) => c.id === editSelectedChapterId) ||
+      targetStory.chapters[0] ||
+      null;
+
+    const loadChapterForEdit = (ch: StoryChapter) => {
+      setEditSelectedChapterId(ch.id);
+      setEditChTitle(ch.title);
+      setEditChBody(
+        ch.paragraphs?.join('\n\n') ||
+          ch.panels?.map((p) => p.dialogue).join('\n\n') ||
+          ''
+      );
+      setEditChCost(String(ch.inkCost));
+    };
+
+    const parsedEditChCost = Math.max(0, Number(editChCost) || 0);
+    const editChWords = editChBody.trim() ? editChBody.trim().split(/\s+/).length : 0;
+    const editChChars = editChBody.length;
+    const editChParagraphs = editChBody.trim()
+      ? editChBody
+          .split(/\n\s*\n|\n/)
+          .map((p) => p.trim())
+          .filter(Boolean).length
+      : 0;
+
+    const formatLabel = targetStory.format === 'truyen_chu' ? 'Truyện chữ' : 'Truyện tranh';
+    const shortChapterLabel = selectedChapter
+      ? `${String(selectedChapter.number).padStart(2, '0')} · ${
+          editChTitle.trim().replace(/^Chương\s*\d+\s*[:·-]?\s*/i, '') || editChTitle.trim() || selectedChapter.title
+        }`
+      : 'Chưa có chương';
+
+    const editValidationError = (() => {
+      if (editTitle.trim().length < 3 || editTitle.trim().length > 120) {
+        return 'Tên truyện cần từ 3 đến 120 ký tự.';
+      }
+      if (editSummary.trim().length < 50) {
+        return 'Tóm tắt nội dung cần tối thiểu 50 ký tự.';
+      }
+      if (selectedChapter && !editChTitle.trim()) {
+        return 'Tiêu đề chương đang sửa không được để trống.';
+      }
+      return null;
+    })();
+
+    const handleSaveChanges = () => {
+      if (editValidationError) {
+        notify(`Chưa thể lưu: ${editValidationError}`);
+        return;
+      }
+
+      const trimmedCover = editCoverUrl.trim();
+      const updatedLanguages = [
+        editLanguage,
+        ...targetStory.languages.filter((l) => l !== editLanguage),
+      ];
+
+      onUpdateStory(targetStory.id, {
+        title: editTitle.trim(),
+        summary: editSummary.trim(),
+        genre: editGenre,
+        originType: editOriginType,
+        languages: updatedLanguages,
+        coverVariant: activePreset.variant,
+        sealText: editTitle.trim().charAt(0).toUpperCase() || targetStory.sealText,
+        customCoverUrl: trimmedCover || undefined,
+      });
+
+      if (selectedChapter) {
+        const bodyParagraphs = editChBody.trim()
+          ? editChBody
+              .split(/\n\s*\n|\n/)
+              .map((p) => p.trim())
+              .filter(Boolean)
+          : selectedChapter.paragraphs || [];
+
+        onUpdateChapter(targetStory.id, selectedChapter.id, {
+          title: editChTitle.trim() || selectedChapter.title,
+          inkCost: parsedEditChCost,
+          paragraphs:
+            targetStory.format === 'truyen_chu' ? bodyParagraphs : selectedChapter.paragraphs,
+          panels:
+            targetStory.format === 'truyen_tranh'
+              ? [
+                  {
+                    caption: selectedChapter.panels?.[0]?.caption || 'Khung 1 · Trang 1080px',
+                    sceneType: selectedChapter.panels?.[0]?.sceneType || 'mountain',
+                    dialogue: bodyParagraphs.join(' '),
+                  },
+                ]
+              : selectedChapter.panels,
+        });
+      }
+
+      setMode({ type: 'hub', tab: 'works' });
+      notify(`Đã lưu thay đổi cho "${editTitle.trim()}".`);
+    };
+
     return (
-      <div className="relative z-10 mx-auto w-full max-w-4xl space-y-5 px-4 pt-2 pb-28 sm:px-8">
-        <ScreenHeader
-          title={`Chỉnh sửa: ${targetStory.title}`}
-          subtitle="Cập nhật thông tin tác phẩm & từng chương đã đăng"
-          onBack={() => setMode({ type: 'hub', tab: 'works' })}
-        />
+      <div className="relative z-10 mx-auto w-full max-w-4xl space-y-4 px-4 pt-2 pb-28 sm:px-8">
+        <button
+          type="button"
+          onClick={() => setMode({ type: 'hub', tab: 'works' })}
+          className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#4e463c] hover:text-[#1e1b18] cursor-pointer"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Quay lại Tác phẩm</span>
+        </button>
+
+        {/* Top Dark Hero Card */}
+        <DarkInkCard className="space-y-2.5">
+          <span className="inline-block rounded bg-[#3b342b] px-2.5 py-1 text-[10.5px] font-semibold tracking-[0.07em] text-[#cbb692] uppercase">
+            CHỈNH SỬA TRUYỆN
+          </span>
+          <h1 className="font-serif-literary text-[22px] font-semibold text-[#f5ebd6] sm:text-[24px]">
+            Cập nhật truyện &amp; giá mở khóa
+          </h1>
+          <p className="text-[13px] text-[#c7bca9]">
+            Sửa bìa, thể loại, mô tả và giá mở chương; định dạng đã khóa.
+          </p>
+          <div>
+            <span className="inline-block rounded bg-[#494238] px-2.5 py-1 text-[11px] font-semibold tracking-[0.05em] text-[#e7dcc5] uppercase">
+              {targetStory.isDraft ? 'BẢN NHÁP' : 'ĐÃ XUẤT BẢN'}
+            </span>
+          </div>
+          <p className="text-[13px] text-[#b4a895]">
+            {targetStory.isDraft
+              ? 'Bản nháp · chưa ký quỹ 1.000 INK cho tác phẩm này'
+              : 'Đã ký quỹ 1.000 INK cho tác phẩm này'}
+          </p>
+        </DarkInkCard>
 
         {toastMsg && (
-          <ParchmentScrollBox className="p-3 text-[13.5px] font-medium text-[#2d5a3b]">
+          <ParchmentScrollBox className="p-3 text-[13.5px] font-medium text-[#8e1711]">
             {toastMsg}
           </ParchmentScrollBox>
         )}
 
-        <ParchmentScrollBox className="space-y-4 p-4 sm:p-5">
-          <div>
-            <label className="mb-1 block text-[13px] font-semibold text-[#1e1b18]">
-              Trạng thái phát hành
-            </label>
-            <div className="flex gap-2">
-              <InkBrushButton
-                active={editStatus === 'Đang ra'}
-                onClick={() => setEditStatus('Đang ra')}
-              >
-                Đang ra
-              </InkBrushButton>
-              <InkBrushButton
-                active={editStatus === 'Hoàn thành'}
-                onClick={() => setEditStatus('Hoàn thành')}
-              >
-                Hoàn thành
-              </InkBrushButton>
+        {/* 01 Định dạng tác phẩm (Locked after publish) */}
+        <ParchmentScrollBox className="space-y-3 p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#a41d17] text-[11px] font-bold text-[#faf4e8]">
+                01
+              </span>
+              <h2 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
+                Định dạng tác phẩm
+              </h2>
             </div>
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+              BẮT BUỘC
+            </span>
           </div>
 
-          <div>
-            <label className="mb-1 block text-[13px] font-semibold text-[#1e1b18]">
-              Tóm tắt tác phẩm
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <ParchmentScrollBox
+              className={`p-3.5 ${
+                targetStory.format === 'truyen_chu' ? 'bg-[#b76e3f]/30' : 'opacity-75'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-serif-literary text-[15.5px] font-semibold text-[#1e1b18]">
+                    Truyện chữ
+                  </p>
+                  <p className="mt-1 text-[12.5px] leading-snug text-[#4e463c]">
+                    Soạn chương, chọn số chương miễn phí &amp; giá mở chương
+                  </p>
+                </div>
+                {targetStory.format === 'truyen_chu' && (
+                  <Check className="h-4 w-4 shrink-0 text-[#8e1711]" />
+                )}
+              </div>
+            </ParchmentScrollBox>
+
+            <ParchmentScrollBox
+              className={`p-3.5 ${
+                targetStory.format === 'truyen_tranh' ? 'bg-[#b76e3f]/30' : 'opacity-75'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-serif-literary text-[15.5px] font-semibold text-[#1e1b18]">
+                    Truyện tranh
+                  </p>
+                  <p className="mt-1 text-[12.5px] leading-snug text-[#4e463c]">
+                    Trang ảnh chuẩn 1080px, chọn chương miễn phí &amp; giá mở chương
+                  </p>
+                </div>
+                {targetStory.format === 'truyen_tranh' && (
+                  <Check className="h-4 w-4 shrink-0 text-[#8e1711]" />
+                )}
+              </div>
+            </ParchmentScrollBox>
+          </div>
+
+          <ParchmentScrollBox className="px-3.5 py-2.5">
+            <p className="border-l-2 border-[#6e604b] pl-2.5 text-[12.5px] text-[#4e463c]">
+              Định dạng đã bị khóa sau khi xuất bản: {formatLabel}. Muốn đổi định dạng, hãy tạo tác
+              phẩm mới.
+            </p>
+          </ParchmentScrollBox>
+        </ParchmentScrollBox>
+
+        {/* 02 Thông tin chung & thể loại */}
+        <ParchmentScrollBox className="space-y-4 p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#a41d17] text-[11px] font-bold text-[#faf4e8]">
+                02
+              </span>
+              <h2 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
+                Thông tin chung &amp; thể loại
+              </h2>
+            </div>
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+              MINH BẠCH
+            </span>
+          </div>
+
+          {/* Inner Cover Box */}
+          <ParchmentScrollBox className="space-y-3 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[13.5px] font-medium text-[#1e1b18]">Ảnh bìa truyện</span>
+              <span className="rounded bg-[#eadcc2] px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.05em] text-[#5e5446]">
+                CHUẨN 2:3
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="w-20 shrink-0">
+                {editCoverUrl.trim() ? (
+                  <div className="relative aspect-[2/3] w-20 overflow-hidden rounded-sm border border-[#2a241e] shadow-sm">
+                    <img
+                      src={editCoverUrl.trim()}
+                      alt="Xem trước ảnh bìa"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div
+                    className={`relative flex aspect-[2/3] w-20 items-center justify-center overflow-hidden rounded-sm border border-[#2a241e] bg-gradient-to-b ${activePreset.gradient} shadow-sm`}
+                  >
+                    <span className="font-serif-literary text-[22px] text-[#e8dfd0]/85">
+                      {activePreset.kanji}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-2">
+                <p className="text-[12px] font-medium text-[#5e5446]">Bìa mẫu</p>
+                <div className="flex flex-wrap gap-2">
+                  {COVER_PRESETS.map((preset, idx) => (
+                    <InkBrushButton
+                      key={preset.key}
+                      variant="lang"
+                      shapeSeed={idx}
+                      active={editCoverPreset === preset.key && !editCoverUrl.trim()}
+                      onClick={() => {
+                        setEditCoverPreset(preset.key);
+                        setEditCoverUrl('');
+                      }}
+                    >
+                      {preset.label}
+                    </InkBrushButton>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="text"
+                    value={editCoverUrl}
+                    onChange={(e) => setEditCoverUrl(e.target.value)}
+                    placeholder="Dán URL https://... hoặc chọn ảnh từ máy"
+                    aria-label="URL ảnh bìa truyện"
+                    className="w-full rounded-full border border-[#cbb793] bg-[#f7f0e2] px-3.5 py-1.5 text-[13px] text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+                  />
+                  <label className="shrink-0 text-[13px] font-medium text-[#1e1b18] hover:text-[#8e1711] cursor-pointer">
+                    <span>Chọn ảnh</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          if (typeof reader.result === 'string') {
+                            setEditCoverUrl(reader.result);
+                          }
+                        };
+                        reader.readAsDataURL(file);
+                      }}
+                    />
+                  </label>
+                </div>
+
+                <p className="text-[11.5px] text-[#4e463c]">
+                  {editCoverUrl.trim()
+                    ? 'Ảnh tải lên · bắt buộc tỉ lệ 2:3, tối thiểu 400×600 px.'
+                    : `Bìa mẫu · ${activePreset.label} · bắt buộc tỉ lệ 2:3, tối thiểu 400×600 px.`}
+                </p>
+              </div>
+            </div>
+          </ParchmentScrollBox>
+
+          {/* TÊN TRUYỆN · 3–120 KÝ TỰ */}
+          <div className="space-y-1.5">
+            <label className="block text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+              TÊN TRUYỆN · 3–120 KÝ TỰ
             </label>
-            <textarea
-              rows={3}
-              value={editSummary}
-              onChange={(e) => setEditSummary(e.target.value)}
-              className="w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[14px] text-[#1e1b18]"
+            <input
+              type="text"
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              placeholder="Nhập tên truyện..."
+              className="w-full rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-4 py-2.5 text-[14px] text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
             />
           </div>
 
-          <div className="flex justify-end">
-            <VermilionSealButton
-              onClick={() => {
-                onUpdateStory(targetStory.id, {
-                  summary: editSummary.trim() || targetStory.summary,
-                  status: editStatus,
-                });
-                notify('Đã lưu cập nhật tác phẩm lên sổ cái.');
-              }}
+          {/* TÓM TẮT NỘI DUNG · TỐI THIỂU 50 KÝ TỰ */}
+          <div className="space-y-1.5">
+            <label className="block text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+              TÓM TẮT NỘI DUNG · TỐI THIỂU 50 KÝ TỰ
+            </label>
+            <textarea
+              rows={4}
+              value={editSummary}
+              onChange={(e) => setEditSummary(e.target.value)}
+              placeholder="Tóm tắt ngắn gọn để độc giả hiểu câu chuyện trước khi mở chương..."
+              className="font-serif-literary w-full rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-4 py-2.5 text-[14.5px] leading-relaxed text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+            />
+            <p
+              className={`text-[12px] font-semibold ${
+                editSummary.trim().length >= 50 ? 'text-[#1f6a43]' : 'text-[#7c5c22]'
+              }`}
             >
-              Lưu thay đổi truyện
-            </VermilionSealButton>
+              {editSummary.trim().length} ký tự ·{' '}
+              {editSummary.trim().length >= 50
+                ? 'đạt'
+                : `còn thiếu ${50 - editSummary.trim().length}`}
+            </p>
+          </div>
+
+          {/* THỂ LOẠI CHÍNH · 8 THỂ LOẠI CHUẨN */}
+          <div className="space-y-2">
+            <p className="text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+              THỂ LOẠI CHÍNH · 8 THỂ LOẠI CHUẨN
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {STUDIO_GENRES.map((g, idx) => (
+                <InkBrushButton
+                  key={g}
+                  variant="lang"
+                  shapeSeed={idx % 3}
+                  active={editGenre === g}
+                  onClick={() => setEditGenre(g)}
+                >
+                  {g}
+                </InkBrushButton>
+              ))}
+            </div>
           </div>
         </ParchmentScrollBox>
 
-        <section className="space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h2 className="font-serif-literary text-[18px] font-bold text-[#1e1b18]">
-              Danh sách chương ({targetStory.chapters.length})
-            </h2>
-            <SumiBrushButton
-              onClick={() => {
-                setNewChTitle(`Chương ${targetStory.chapters.length + 1}: `);
-                setNewChBody('');
-                setMode({ type: 'write_chapter', storyId: targetStory.id });
-              }}
-            >
-              <Plus className="h-4 w-4" />
-              <span>Thêm chương mới</span>
-            </SumiBrushButton>
+        {/* Card: NGÔN NGỮ GỐC CỦA TRUYỆN */}
+        <ParchmentScrollBox className="space-y-3 p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+              NGÔN NGỮ GỐC CỦA TRUYỆN
+            </span>
+            <span className="rounded bg-[#f0e7d4] px-2 py-0.5 text-[11px] font-semibold text-[#1e1b18]">
+              • {originLangMeta.code}
+            </span>
           </div>
 
-          {targetStory.chapters.map((ch) => (
-            <ParchmentScrollBox
-              key={ch.id}
-              className="flex items-center justify-between gap-3 p-3.5"
-            >
-              <div className="min-w-0">
-                <p className="font-serif-literary truncate text-[15px] font-semibold text-[#1e1b18]">
-                  {ch.title}
-                </p>
-                <p className="text-[12px] text-[#4e463c]">
-                  Giá: {ch.inkCost} INK · Đã đúc {ch.mintedCount}/{ch.maxMintSupply}
-                </p>
-              </div>
-              <SumiBrushButton
-                onClick={() => {
-                  setEditingChapter(ch);
-                  setEditChTitle(ch.title);
-                  setEditChBody(
-                    ch.paragraphs?.join('\n\n') ||
-                      ch.panels?.map((p) => p.dialogue).join('\n') ||
-                      ''
-                  );
-                  setEditChCost(String(ch.inkCost));
-                }}
-              >
-                <Edit3 className="h-3.5 w-3.5" />
-                <span>Sửa chương</span>
-              </SumiBrushButton>
-            </ParchmentScrollBox>
-          ))}
-        </section>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="font-serif-literary text-[15.5px] font-semibold text-[#1e1b18]">
+                {originLangMeta.value}
+              </p>
+              <p className="text-[12px] text-[#5e5446]">{originLangMeta.sub}</p>
+            </div>
+            <InkBrushButton active onClick={() => setShowEditLangModal(true)}>
+              Chọn ngôn ngữ
+            </InkBrushButton>
+          </div>
 
-        {editingChapter && (
-          <ParchmentModalShell
-            title={`Chỉnh sửa: ${editingChapter.title}`}
-            onClose={() => setEditingChapter(null)}
-          >
-            <div className="space-y-3.5">
-              <div>
-                <label className="mb-1 block text-[13px] font-semibold text-[#1e1b18]">
-                  Tiêu đề chương
+          <p className="border-l-2 border-[#6e604b] pl-3 text-[12px] leading-relaxed text-[#4e463c]">
+            Ngôn ngữ gốc quyết định chiều dịch của tin tuyển dịch giả (ví dụ ZH → VI). Đổi ngôn ngữ
+            giao diện ở Hồ sơ không làm thay đổi ngôn ngữ gốc của tác phẩm.
+          </p>
+        </ParchmentScrollBox>
+
+        {/* 03 Nguồn gốc tác phẩm */}
+        <ParchmentScrollBox className="space-y-3 p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#a41d17] text-[11px] font-bold text-[#faf4e8]">
+                03
+              </span>
+              <h2 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
+                Nguồn gốc tác phẩm
+              </h2>
+            </div>
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+              CÔNG KHAI
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <InkBrushButton
+              variant="lang"
+              shapeSeed={0}
+              active={editOriginType === 'original'}
+              onClick={() => setEditOriginType('original')}
+            >
+              Tự sáng tác
+            </InkBrushButton>
+            <InkBrushButton
+              variant="lang"
+              shapeSeed={1}
+              active={editOriginType === 'web2'}
+              onClick={() => setEditOriginType('web2')}
+            >
+              Lấy nguồn từ Web2
+            </InkBrushButton>
+          </div>
+
+          <ParchmentScrollBox className="px-3.5 py-2.5">
+            <p className="border-l-2 border-[#355269] pl-2.5 text-[12.5px] text-[#2c2620]">
+              {editOriginType === 'original'
+                ? 'Nhãn Tự sáng tác: mở đầy đủ luồng tố cáo bản quyền/sao chép và vi phạm quy chuẩn nội dung.'
+                : 'Nhãn Lấy nguồn từ Web2: cần khai báo nguồn tham chiếu và tuân thủ quy chuẩn cộng đồng.'}
+            </p>
+          </ParchmentScrollBox>
+        </ParchmentScrollBox>
+
+        {/* 04 Lựa chọn chương */}
+        <ParchmentScrollBox className="space-y-3.5 p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#a41d17] text-[11px] font-bold text-[#faf4e8]">
+                04
+              </span>
+              <h2 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
+                Lựa chọn chương
+              </h2>
+            </div>
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+              {targetStory.format === 'truyen_chu' ? 'TRUYỆN CHỮ' : 'TRUYỆN TRANH'}
+            </span>
+          </div>
+
+          <div>
+            <span className="inline-block rounded bg-[#f0e7d4] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#1e1b18]">
+              • {targetStory.chapters.length} chương hiện có
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+              CHỌN CHƯƠNG ĐỂ SỬA
+            </p>
+
+            {selectedChapter ? (
+              <ParchmentScrollBox className="flex items-center justify-between gap-3 p-3.5">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-[10.5px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+                    CHƯƠNG ĐANG SỬA
+                  </p>
+                  <p className="font-serif-literary truncate text-[15px] font-semibold text-[#1e1b18]">
+                    {`Chương ${selectedChapter.number} · ${
+                      selectedChapter.title.replace(/^Chương\s*\d+\s*[:·-]?\s*/i, '') ||
+                      selectedChapter.title
+                    }`}
+                  </p>
+                  <p className="text-[12px] text-[#5e5446]">
+                    {selectedChapter.inkCost === 0
+                      ? 'Miễn phí'
+                      : `${selectedChapter.inkCost} INK`}{' '}
+                    · {targetStory.chapters.length} chương hiện có
+                  </p>
+                </div>
+                <InkBrushButton
+                  variant="lang"
+                  active={false}
+                  onClick={() => setShowEditChapterPicker(true)}
+                >
+                  Đổi chương
+                </InkBrushButton>
+              </ParchmentScrollBox>
+            ) : (
+              <p className="text-[13px] text-[#5e5446]">Tác phẩm chưa có chương nào.</p>
+            )}
+          </div>
+
+          {selectedChapter && (
+            <>
+              <div className="border-t border-[#8b7348]/35" />
+
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+                  TIÊU ĐỀ CHƯƠNG
                 </label>
                 <input
                   type="text"
                   value={editChTitle}
                   onChange={(e) => setEditChTitle(e.target.value)}
-                  className="w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[14px] text-[#1e1b18]"
+                  className="w-full rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-4 py-2 text-[14px] text-[#1e1b18] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
                 />
               </div>
-              <div>
-                <label className="mb-1 block text-[13px] font-semibold text-[#1e1b18]">
-                  Nội dung
-                </label>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+                    GIÁ MỞ KHÓA
+                  </span>
+                  <span className="text-[12px] text-[#5e5446]">Giá hiện tại</span>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="number"
+                    min="0"
+                    value={editChCost}
+                    onChange={(e) => setEditChCost(e.target.value)}
+                    aria-label="Giá mở khóa chương INK"
+                    className="font-mono-web3 w-24 rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-3.5 py-2 text-center text-[14px] font-semibold text-[#1e1b18] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+                  />
+                  <span className="text-[13px] font-medium text-[#6d5939]">INK</span>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { value: 0, label: 'Miễn phí' },
+                    { value: 6, label: '6 INK' },
+                    { value: 8, label: '8 INK' },
+                    { value: 18, label: '18 INK' },
+                  ].map((opt, idx) => (
+                    <InkBrushButton
+                      key={opt.value}
+                      variant="lang"
+                      shapeSeed={idx % 3}
+                      active={parsedEditChCost === opt.value}
+                      onClick={() => setEditChCost(String(opt.value))}
+                    >
+                      {opt.label}
+                    </InkBrushButton>
+                  ))}
+                </div>
+
+                <p className="text-[12px] text-[#4e463c]">
+                  Giá chỉ áp dụng cho chương này; không in thêm INK và không đổi giá chương khác.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+                    {targetStory.format === 'truyen_chu'
+                      ? 'NỘI DUNG CHƯƠNG'
+                      : 'KỊCH BẢN / MÔ TẢ TRANG ẢNH 1080PX'}
+                  </label>
+                  <span className="text-[12px] text-[#5e5446] tabular-nums">
+                    {editChWords} từ · {editChChars} ký tự · {editChParagraphs} đoạn
+                  </span>
+                </div>
                 <textarea
-                  rows={6}
+                  rows={5}
                   value={editChBody}
                   onChange={(e) => setEditChBody(e.target.value)}
-                  className="font-serif-literary w-full rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[14.5px] leading-relaxed text-[#1e1b18]"
+                  className="font-serif-literary w-full rounded-xl border border-[#cbb793] bg-[#f7f0e2] px-4 py-2.5 text-[14.5px] leading-relaxed text-[#1e1b18] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
                 />
               </div>
-              <div>
-                <label className="mb-1 block text-[13px] font-semibold text-[#1e1b18]">
-                  Phí mở khóa (INK)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={editChCost}
-                  onChange={(e) => setEditChCost(e.target.value)}
-                  className="font-mono-web3 w-32 rounded border border-[#2a241e] bg-[#fbf7ee] px-3 py-2 text-[14px] text-[#1e1b18]"
-                />
+            </>
+          )}
+
+          {/* Validation status banner inside Section 04 */}
+          <ParchmentScrollBox className="px-3.5 py-2">
+            <p
+              className={`border-l-2 pl-2.5 text-[12.5px] font-medium ${
+                editValidationError
+                  ? 'border-[#9c1811] text-[#9c1811]'
+                  : 'border-[#1f6a43] text-[#1e1b18]'
+              }`}
+            >
+              {editValidationError || 'Chỉnh sửa hợp lệ · có thể lưu thay đổi.'}
+            </p>
+          </ParchmentScrollBox>
+
+          <div className="space-y-1 text-[12px]">
+            <p className="flex items-center gap-2 text-[#1f6a43]">
+              <Check className="h-3.5 w-3.5 shrink-0" />
+              <span>Không kèm bài test khi đăng hoặc cập nhật chương.</span>
+            </p>
+            <p className="flex items-center gap-2 text-[#4e463c]">
+              <Check className="h-3.5 w-3.5 shrink-0 text-[#6d6253]" />
+              <span>Không có âm thanh trong chương.</span>
+            </p>
+            <p className="flex items-center gap-2 text-[#4e463c]">
+              <Check className="h-3.5 w-3.5 shrink-0 text-[#6d6253]" />
+              <span>Ký quỹ đã đặt trước đó được giữ nguyên.</span>
+            </p>
+          </div>
+        </ParchmentScrollBox>
+
+        {/* 05 Xác nhận & lưu thay đổi */}
+        <ParchmentScrollBox className="space-y-3.5 p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#a41d17] text-[11px] font-bold text-[#faf4e8]">
+                05
+              </span>
+              <h2 className="font-serif-literary text-[17px] font-medium text-[#1e1b18]">
+                Xác nhận &amp; lưu thay đổi
+              </h2>
+            </div>
+            <span className="text-[11px] font-semibold tracking-[0.06em] text-[#9c1811] uppercase">
+              BƯỚC CUỐI
+            </span>
+          </div>
+
+          <ParchmentScrollBox className="space-y-1.5 p-3.5 text-[13px]">
+            {[
+              ['Định dạng', formatLabel],
+              [
+                'Ảnh bìa',
+                editCoverUrl.trim() ? 'Ảnh tải lên' : `Bìa mẫu · ${activePreset.label}`,
+              ],
+              ['Thể loại', editGenre],
+              ['Ngôn ngữ gốc', `${originLangMeta.code} · ${originLangMeta.value}`],
+              ['Nguồn gốc', editOriginType === 'original' ? 'Tự sáng tác' : 'Lấy nguồn từ Web2'],
+              ['Ký quỹ', targetStory.isDraft ? 'Bản nháp · chưa ký quỹ' : '1.000 INK · 365 ngày'],
+              ['Chương đang sửa', shortChapterLabel],
+              ['Giá mở khóa', parsedEditChCost === 0 ? 'Miễn phí' : `${parsedEditChCost} INK`],
+              ['Nội dung', `${editChWords} từ · ${editChChars} ký tự · ${editChParagraphs} đoạn`],
+            ].map(([k, v]) => (
+              <div key={k} className="flex items-center justify-between gap-3">
+                <span className="text-[#5e5446]">{k}</span>
+                <span className="text-right font-medium text-[#1e1b18]">{v}</span>
               </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <SumiBrushButton onClick={() => setEditingChapter(null)}>Hủy</SumiBrushButton>
-                <VermilionSealButton
+            ))}
+          </ParchmentScrollBox>
+
+          <ParchmentScrollBox className="px-3.5 py-2">
+            <p className="flex items-start gap-2 text-[12.5px] text-[#2c2620]">
+              <span className="font-bold text-[#355269]">!</span>
+              <span>
+                {targetStory.isDraft
+                  ? 'Bản nháp chưa khóa ký quỹ 1.000 INK. Khi xuất bản chính thức mới khóa ký quỹ 365 ngày.'
+                  : 'Đã ký quỹ 1.000 INK cho tác phẩm này. Ký quỹ chỉ thu một lần cho mỗi bộ truyện; sửa truyện không trừ thêm INK.'}
+              </span>
+            </p>
+          </ParchmentScrollBox>
+
+          <p className="text-[12.5px] text-[#4e463c]">
+            Định dạng {formatLabel} đã khóa sau khi xuất bản. Lưu chỉnh sửa không đặt cọc lại và
+            không kèm bài test.
+          </p>
+
+          <ParchmentScrollBox className="px-3.5 py-2">
+            <p
+              className={`border-l-2 pl-2.5 text-[12.5px] font-medium ${
+                editValidationError
+                  ? 'border-[#9c1811] text-[#9c1811]'
+                  : 'border-[#1f6a43] text-[#1e1b18]'
+              }`}
+            >
+              {editValidationError || 'Chỉnh sửa hợp lệ · có thể lưu thay đổi.'}
+            </p>
+          </ParchmentScrollBox>
+
+          <VermilionSealButton onClick={handleSaveChanges} className="w-full">
+            Lưu thay đổi
+          </VermilionSealButton>
+        </ParchmentScrollBox>
+
+        {/* Bottom Policy Footnote */}
+        <p className="border-l-2 border-[#6e604b] pl-3 text-[12px] leading-relaxed text-[#4e463c]">
+          Lưu chỉnh sửa không đặt cọc lại, không kèm bài test. Định dạng NOVEL/COMIC giữ nguyên sau
+          khi xuất bản. Bài test dịch nằm ở mục Đăng tin tuyển dịch giả.
+        </p>
+
+        {/* Modal: Đổi chương đang sửa */}
+        {showEditChapterPicker && (
+          <ParchmentModalShell
+            title="Chọn chương để sửa"
+            subtitle={`${targetStory.chapters.length} chương hiện có`}
+            onClose={() => setShowEditChapterPicker(false)}
+            maxWidthClass="max-w-md"
+          >
+            <div className="space-y-2.5">
+              <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+                {targetStory.chapters.map((ch) => {
+                  const isCurrent = selectedChapter?.id === ch.id;
+                  return (
+                    <ParchmentScrollBox
+                      key={ch.id}
+                      onClick={() => {
+                        loadChapterForEdit(ch);
+                        setShowEditChapterPicker(false);
+                      }}
+                      className={`flex items-center justify-between gap-3 p-3.5 ${
+                        isCurrent ? 'bg-[#b76e3f]/25' : ''
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="font-serif-literary truncate text-[14.5px] font-semibold text-[#1e1b18]">
+                          {ch.title}
+                        </p>
+                        <p className="text-[12px] text-[#5e5446]">
+                          {ch.inkCost === 0 ? 'Miễn phí' : `${ch.inkCost} INK`}
+                          {ch.isDraft ? ' · Bản nháp' : ''}
+                        </p>
+                      </div>
+                      {isCurrent && <SealStampBadge text="Đang sửa" />}
+                    </ParchmentScrollBox>
+                  );
+                })}
+              </div>
+              <SumiBrushButton
+                onClick={() => {
+                  setShowEditChapterPicker(false);
+                  const prevCost =
+                    targetStory.chapters[targetStory.chapters.length - 1]?.inkCost ?? 0;
+                  setNewChNumber(targetStory.chapters.length + 1);
+                  setNewChTitle('');
+                  setNewChBody('');
+                  setNewChCost(String(prevCost));
+                  setNewChStoryStatus(targetStory.status);
+                  setMode({ type: 'write_chapter', storyId: targetStory.id });
+                }}
+                className="w-full"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Viết chương mới</span>
+              </SumiBrushButton>
+            </div>
+          </ParchmentModalShell>
+        )}
+
+        {/* Modal: Chọn ngôn ngữ gốc của truyện */}
+        {showEditLangModal && (
+          <ParchmentModalShell
+            title="Chọn ngôn ngữ gốc của truyện"
+            subtitle="Xác định ngôn ngữ nguồn cho tin tuyển dịch giả"
+            onClose={() => setShowEditLangModal(false)}
+            maxWidthClass="max-w-md"
+          >
+            <div className="space-y-2">
+              {ORIGIN_LANGUAGE_OPTIONS.map((opt) => (
+                <ParchmentScrollBox
+                  key={opt.value}
                   onClick={() => {
-                    onUpdateChapter(targetStory.id, editingChapter.id, {
-                      title: editChTitle.trim() || editingChapter.title,
-                      inkCost: Math.max(0, Number(editChCost) || 0),
-                      paragraphs:
-                        targetStory.format === 'truyen_chu'
-                          ? editChBody
-                              .split('\n')
-                              .map((p) => p.trim())
-                              .filter(Boolean)
-                          : editingChapter.paragraphs,
-                    });
-                    setEditingChapter(null);
-                    notify('Đã cập nhật nội dung chương.');
+                    setEditLanguage(opt.value);
+                    setShowEditLangModal(false);
                   }}
+                  className="flex items-center justify-between p-3"
                 >
-                  Lưu chương
-                </VermilionSealButton>
-              </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono-web3 flex h-7 w-7 items-center justify-center rounded border border-[#8e8475] bg-[#f7efde] text-[11px] font-bold">
+                      {opt.code}
+                    </span>
+                    <div>
+                      <p className="font-serif-literary text-[14.5px] font-semibold text-[#1e1b18]">
+                        {opt.value}
+                      </p>
+                      <p className="text-[11.5px] text-[#5e5446]">{opt.sub}</p>
+                    </div>
+                  </div>
+                  {editLanguage === opt.value && <SealStampBadge text="Đang chọn" />}
+                </ParchmentScrollBox>
+              ))}
             </div>
           </ParchmentModalShell>
         )}
@@ -2334,11 +3115,48 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
               </div>
             </SoftCreamCard>
           ) : (
-            <div className="space-y-3">
-              {filteredMyStories.map((story) => (
-                <ParchmentScrollBox key={story.id} className="p-4">
-                  <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div className="flex items-center gap-3.5">
+            <div className="space-y-3.5">
+              {filteredMyStories.map((story) => {
+                const storyUnlockInk = story.chapters.reduce(
+                  (sum, ch) => sum + ch.inkCost * Math.max(0, ch.mintedCount - 1),
+                  0
+                );
+                const publishedCount = story.chapters.filter((ch) => !ch.isDraft).length;
+                const draftCount = story.chapters.filter((ch) => ch.isDraft).length;
+                const transCount = Math.max(0, story.languages.length - 1);
+                const storyCommentCount = comments.filter((c) => c.storyId === story.id).length;
+                const escrowDateLabel = new Date(Date.now() + 365 * 86400000).toLocaleDateString(
+                  'vi-VN'
+                );
+
+                return (
+                  <SoftCreamCard key={story.id} className="space-y-3 p-4">
+                    {/* Badges Row */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded bg-[#dfc48a] px-2 py-0.5 text-[11px] font-semibold text-[#533c17]">
+                        {story.format === 'truyen_tranh' ? 'COMIC' : 'NOVEL'}
+                      </span>
+                      <span className="rounded bg-[#eed4cb] px-2 py-0.5 text-[11px] font-semibold text-[#8e1711]">
+                        {story.originType === 'web2' ? 'Nguồn Web2' : 'Tự sáng tác'}
+                      </span>
+                      <span className="rounded bg-[#e8dfd0] px-2 py-0.5 text-[11px] font-medium text-[#4e463c]">
+                        {story.languages[0] || 'Tiếng Việt'}
+                      </span>
+                      <span
+                        className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
+                          story.isDraft
+                            ? 'bg-[#efe1c2] text-[#7c5c22]'
+                            : story.status === 'Hoàn thành'
+                              ? 'bg-[#d8efe2] text-[#1f6a43]'
+                              : 'bg-[#f2d7cf] text-[#8e1711]'
+                        }`}
+                      >
+                        {story.isDraft ? 'Bản nháp' : story.status}
+                      </span>
+                    </div>
+
+                    {/* Cover & Story Details */}
+                    <div className="flex items-start gap-3.5">
                       <div className="w-14 shrink-0">
                         <StoryCoverArt
                           variant={story.coverVariant}
@@ -2348,49 +3166,140 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
                           customCoverUrl={story.customCoverUrl}
                         />
                       </div>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-serif-literary truncate text-[17px] font-bold text-[#1e1b18]">
-                            {story.title}
-                          </h3>
-                          <SealStampBadge text={story.isDraft ? 'Bản nháp' : story.status} />
-                        </div>
-                        <p className="mt-0.5 text-[12.5px] text-[#4e463c]">
-                          {story.format === 'truyen_tranh' ? 'COMIC' : 'NOVEL'} · {story.genre} ·{' '}
-                          {story.originType === 'web2' ? 'Nguồn Web2' : 'Tự sáng tác'}
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <h3 className="font-serif-literary truncate text-[17.5px] font-semibold text-[#1e1b18]">
+                          {story.title}
+                        </h3>
+                        <p className="truncate text-[13px] text-[#5e5446]">
+                          {story.author} · {story.genre}
                         </p>
-                        <p className="mt-0.5 text-[12px] text-[#5e5446]">
-                          {story.chapters.length} chương · {story.reads.toLocaleString('en-US')} lượt
-                          đọc
+                        <p className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-[#8a6523]">
+                          <svg
+                            viewBox="0 0 16 16"
+                            className="h-3.5 w-3.5 shrink-0"
+                            fill="none"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M8 1.5L14.5 8L8 14.5L1.5 8L8 1.5Z"
+                              stroke="#9a7736"
+                              strokeWidth="1.2"
+                            />
+                            <path d="M8 4L12 8L8 12L4 8L8 4Z" fill="#9a7736" />
+                          </svg>
+                          <span>
+                            {storyUnlockInk.toLocaleString('en-US')} INK · {storyCommentCount} ·{' '}
+                            {story.reads.toLocaleString('en-US')} lượt đọc
+                          </span>
+                        </p>
+                        <p className="text-[12.5px] text-[#2c2620]">
+                          {transCount} bản dịch · {publishedCount} chương
+                          {draftCount > 0 ? ` · ${draftCount} nháp` : ''}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <SumiBrushButton
-                        onClick={() => {
-                          setEditSummary(story.summary);
-                          setEditStatus(story.status);
-                          setMode({ type: 'edit_story', storyId: story.id });
-                        }}
-                      >
-                        <Edit3 className="h-3.5 w-3.5" />
-                        <span>Sửa truyện</span>
-                      </SumiBrushButton>
+                    {/* Escrow Bar */}
+                    {!story.isDraft ? (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+                          <span className="rounded bg-[#d8efe2] px-2 py-0.5 text-[11.5px] font-semibold text-[#1f6a43]">
+                            An toàn
+                          </span>
+                          <span className="text-[#4e463c]">
+                            Ký quỹ 1.000 INK · còn 365/365 ngày · hoàn {escrowDateLabel}
+                          </span>
+                        </div>
+                        <div className="h-1 w-full overflow-hidden rounded-full bg-[#e3d5ba]">
+                          <div className="h-full w-3 rounded-full bg-[#9a7736]" />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+                        <span className="rounded bg-[#efe1c2] px-2 py-0.5 text-[11.5px] font-semibold text-[#7c5c22]">
+                          Bản nháp
+                        </span>
+                        <span className="text-[#4e463c]">
+                          Chưa ký quỹ 1.000 INK · sẵn sàng xuất bản khi hoàn thiện.
+                        </span>
+                      </div>
+                    )}
+
+                    {/* 2x2 Action Grid */}
+                    <div className="grid grid-cols-2 items-center gap-x-3 gap-y-1.5 pt-0.5">
                       <VermilionSealButton
                         onClick={() => {
-                          setNewChTitle(`Chương ${story.chapters.length + 1}: `);
+                          const prevCost =
+                            story.chapters[story.chapters.length - 1]?.inkCost ?? 0;
+                          setNewChNumber(story.chapters.length + 1);
+                          setNewChTitle('');
                           setNewChBody('');
+                          setNewChCost(String(prevCost));
+                          setNewChStoryStatus(story.status);
                           setMode({ type: 'write_chapter', storyId: story.id });
                         }}
+                        className="w-full"
                       >
-                        <Plus className="h-3.5 w-3.5" />
+                        <Plus className="h-4 w-4" />
                         <span>Viết chương</span>
                       </VermilionSealButton>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCommunityStoryId(story.id);
+                          setCommunityInput('');
+                        }}
+                        className="flex min-h-[40px] w-full items-center justify-center rounded-xl text-[13.5px] font-medium text-[#1e1b18] transition-colors hover:bg-[#e7d7b8]/50 cursor-pointer"
+                      >
+                        Cộng đồng
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const matchedPreset =
+                            COVER_PRESETS.find((p) => p.variant === story.coverVariant)?.key ||
+                            'misty_port';
+                          const firstCh = story.chapters[0];
+                          setEditTitle(story.title);
+                          setEditSummary(story.summary);
+                          setEditGenre(story.genre);
+                          setEditOriginType(story.originType || 'original');
+                          setEditLanguage(story.languages[0] || 'Tiếng Việt');
+                          setEditCoverPreset(matchedPreset);
+                          setEditCoverUrl(story.customCoverUrl || '');
+                          setEditSelectedChapterId(firstCh?.id || null);
+                          setEditChTitle(firstCh?.title || '');
+                          setEditChBody(
+                            firstCh?.paragraphs?.join('\n\n') ||
+                              firstCh?.panels?.map((p) => p.dialogue).join('\n\n') ||
+                              ''
+                          );
+                          setEditChCost(String(firstCh?.inkCost ?? 0));
+                          setShowEditChapterPicker(false);
+                          setShowEditLangModal(false);
+                          setMode({ type: 'edit_story', storyId: story.id });
+                        }}
+                        className="flex min-h-[40px] w-full items-center justify-center rounded-xl text-[13.5px] font-medium text-[#1e1b18] transition-colors hover:bg-[#e7d7b8]/50 cursor-pointer"
+                      >
+                        Quản lý
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeleteConfirmChecked(false);
+                          setDeleteConfirmStoryId(story.id);
+                        }}
+                        className="flex min-h-[40px] w-full items-center justify-center rounded-xl text-[13.5px] font-medium text-[#a41d17] transition-colors hover:bg-[#a41d17]/10 cursor-pointer"
+                      >
+                        Xóa
+                      </button>
                     </div>
-                  </div>
-                </ParchmentScrollBox>
-              ))}
+                  </SoftCreamCard>
+                );
+              })}
             </div>
           )}
 
@@ -2599,6 +3508,224 @@ export const StudioViews: React.FC<StudioViewsProps> = ({
           </div>
         </ParchmentModalShell>
       )}
+
+      {/* Modal: Cộng đồng · {story.title} (Matches Screenshot 4) */}
+      {(() => {
+        const communityStory = stories.find((s) => s.id === communityStoryId);
+        if (!communityStory) return null;
+        const storyMessages = comments.filter((c) => c.storyId === communityStory.id);
+        const isAuthorOfStory =
+          communityStory.id.startsWith('custom-') ||
+          (Boolean(username) && communityStory.author === username);
+        const uniqueMembers = new Set(storyMessages.map((m) => m.author)).size;
+
+        return (
+          <ParchmentModalShell
+            title={`Cộng đồng · ${communityStory.title}`}
+            onClose={() => setCommunityStoryId(null)}
+          >
+            <div className="space-y-4">
+              <ParchmentScrollBox className="space-y-2.5 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold tracking-[0.06em] text-[#6d5939] uppercase">
+                    PHÒNG CHAT CỦA TRUYỆN
+                  </span>
+                  <span className="rounded bg-[#faf4e8] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#1f6a43]">
+                    {communityStory.originType === 'web2' ? 'Nguồn Web2' : 'Tự sáng tác'}
+                  </span>
+                </div>
+
+                <h3 className="font-serif-literary text-[18px] font-semibold text-[#1e1b18]">
+                  {communityStory.title}
+                </h3>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-[#8e8475]/50 bg-[#faf4e8] px-3 py-0.5 text-[11.5px] font-medium text-[#1e1b18]">
+                    {uniqueMembers} thành viên
+                  </span>
+                  <span className="rounded-full bg-[#dff0e5] px-3 py-0.5 text-[11.5px] font-medium text-[#1f6a43]">
+                    {storyMessages.length} hoạt động hôm nay
+                  </span>
+                  <span className="rounded-full bg-[#e6dac3] px-3 py-0.5 text-[11px] font-semibold text-[#5e5446] uppercase">
+                    {isAuthorOfStory ? 'TÁC GIẢ' : 'ĐỘC GIẢ'}
+                  </span>
+                </div>
+
+                <p className="text-[12.5px] leading-relaxed text-[#4e463c]">
+                  Giao lưu hằng ngày cùng tác giả và độc giả. Phòng chat không thay thế luồng tố
+                  cáo bản gốc hay bản dịch.
+                </p>
+              </ParchmentScrollBox>
+
+              <div className="flex items-center justify-between text-[12.5px]">
+                <span className="font-medium text-[#1e1b18]">Tin nhắn gần đây</span>
+                <span className="text-[#5e5446]">
+                  Vai của bạn: {isAuthorOfStory ? 'Tác giả' : 'Độc giả'}
+                </span>
+              </div>
+
+              <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                {storyMessages.length === 0 ? (
+                  <p className="py-4 text-center text-[13px] text-[#5e5446]">
+                    Chưa có tin nhắn cộng đồng nào. Hãy gửi lời chào đầu tiên!
+                  </p>
+                ) : (
+                  storyMessages.map((msg) => (
+                    <SoftCreamCard key={msg.id} className="space-y-1 p-3">
+                      <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                        <span className="font-semibold text-[#1e1b18]">
+                          {msg.author}{' '}
+                          {msg.roleTag && (
+                            <span className="ml-1 rounded bg-[#f2d7cf] px-1.5 py-0.5 text-[10px] text-[#8e1711]">
+                              {msg.roleTag}
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-[#6d6253]">{msg.timestamp}</span>
+                      </div>
+                      <p className="text-[13px] leading-relaxed text-[#2c2620]">{msg.content}</p>
+                    </SoftCreamCard>
+                  ))
+                )}
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!communityInput.trim()) return;
+                  onAddComment(communityStory.id, communityInput.trim());
+                  setCommunityInput('');
+                }}
+                className="space-y-1.5"
+              >
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={communityInput}
+                    onChange={(e) => setCommunityInput(e.target.value)}
+                    placeholder="Nhắn cho cộng đồng..."
+                    aria-label="Nhắn cho cộng đồng"
+                    className="h-10 flex-1 rounded-full border border-[#cbb793] bg-[#fbf7ee] px-4 text-[13.5px] text-[#1e1b18] placeholder-[#6d6253] focus:outline-none focus:ring-2 focus:ring-[#a41d17]"
+                  />
+                  <InkBrushButton
+                    variant="lang"
+                    active
+                    onClick={() => {
+                      if (!communityInput.trim()) return;
+                      onAddComment(communityStory.id, communityInput.trim());
+                      setCommunityInput('');
+                    }}
+                  >
+                    Gửi
+                  </InkBrushButton>
+                </div>
+                <p className="text-[11.5px] text-[#5e5446]">
+                  Tin nhắn chỉ để giao lưu cộng đồng, không phát sinh INK.
+                </p>
+              </form>
+            </div>
+          </ParchmentModalShell>
+        );
+      })()}
+
+      {/* Modal: Xóa tác phẩm (Matches Reference Screenshot) */}
+      {(() => {
+        const storyToDelete = stories.find((s) => s.id === deleteConfirmStoryId);
+        if (!storyToDelete) return null;
+
+        const escrowUnlockDate = new Date(Date.now() + 365 * 86400000).toLocaleDateString('vi-VN');
+        const matchingReportsCount = myReports.filter(
+          (r) =>
+            r.storyTitle.toLowerCase().includes(storyToDelete.title.toLowerCase()) &&
+            r.status === 'Chờ duyệt'
+        ).length;
+
+        return (
+          <ParchmentModalShell
+            title="Xóa tác phẩm"
+            onClose={() => {
+              setDeleteConfirmStoryId(null);
+              setDeleteConfirmChecked(false);
+            }}
+            maxWidthClass="max-w-lg"
+          >
+            <div className="space-y-4">
+              <div className="space-y-1">
+                <h3 className="font-serif-literary text-[17.5px] font-medium text-[#1e1b18]">
+                  Xóa “{storyToDelete.title}” khỏi InkBay?
+                </h3>
+                <p className="text-[12.5px] text-[#5e5446]">
+                  {storyToDelete.format === 'truyen_tranh' ? 'COMIC' : 'NOVEL'} ·{' '}
+                  {storyToDelete.genre} · {storyToDelete.chapters.length} chương
+                </p>
+              </div>
+
+              <ParchmentScrollBox className="space-y-2 p-4 text-[13px] leading-relaxed text-[#2c2620]">
+                <p className="font-medium text-[#8a5d1c]">Quy tắc dòng tiền khi xóa</p>
+                <p>
+                  {matchingReportsCount > 0
+                    ? `Tác phẩm hiện có ${matchingReportsCount} cọc tố cáo đang giữ; toàn bộ cọc được hoàn đủ 100% cho người báo cáo.`
+                    : 'Tác phẩm hiện không có cọc tố cáo nào đang giữ.'}
+                </p>
+                <p>
+                  {storyToDelete.isDraft
+                    ? 'Tác phẩm bản nháp chưa khóa ký quỹ 1.000 INK.'
+                    : `Ký quỹ 1.000 INK vẫn bị khóa đủ 365 ngày: còn 365 ngày, hoàn ngày ${escrowUnlockDate}. Xóa truyện không giải phóng sớm và không in thêm INK.`}
+                </p>
+                <p>
+                  {storyToDelete.chapters.length} chương, bình luận, tiến độ đọc, lượt lưu, lượt
+                  đọc và số liệu của tác phẩm sẽ bị gỡ khỏi InkBay. Định dạng đã xuất bản không thể
+                  khôi phục.
+                </p>
+              </ParchmentScrollBox>
+
+              <label className="flex items-start gap-2.5 text-[12.5px] text-[#3d362d] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={deleteConfirmChecked}
+                  onChange={(e) => setDeleteConfirmChecked(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#8e1711] cursor-pointer"
+                />
+                <span>
+                  Tôi hiểu ký quỹ 1.000 INK vẫn khóa đủ 365 ngày và tác phẩm không thể khôi phục.
+                </span>
+              </label>
+
+              <div className="grid grid-cols-2 items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteConfirmStoryId(null);
+                    setDeleteConfirmChecked(false);
+                  }}
+                  className="flex min-h-[42px] w-full items-center justify-center rounded-lg text-[14px] font-medium text-[#1e1b18] transition-colors hover:bg-[#e7d7b8]/50 cursor-pointer"
+                >
+                  Hủy
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!deleteConfirmChecked}
+                  onClick={() => {
+                    if (!deleteConfirmChecked) return;
+                    onDeleteStory(storyToDelete.id);
+                    setDeleteConfirmStoryId(null);
+                    setDeleteConfirmChecked(false);
+                    notify(`Đã xóa "${storyToDelete.title}".`);
+                  }}
+                  className={`flex min-h-[42px] w-full items-center justify-center rounded-lg border text-[14px] font-medium transition-colors ${
+                    deleteConfirmChecked
+                      ? 'border-[#9c1811] bg-[#9c1811] text-[#fdf8ee] hover:bg-[#82130d] cursor-pointer'
+                      : 'border-[#cbb793] bg-[#ebd8b3]/45 text-[#8c7b64] cursor-not-allowed'
+                  }`}
+                >
+                  Xóa tác phẩm
+                </button>
+              </div>
+            </div>
+          </ParchmentModalShell>
+        );
+      })()}
     </div>
   );
 };

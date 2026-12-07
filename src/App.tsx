@@ -433,13 +433,40 @@ export default function App() {
     setStories((prev) => prev.map((s) => (s.id === storyId ? { ...s, ...patch } : s)));
   };
 
-  const handleAddChapter = (storyId: string, chapter: StoryChapter) => {
+  const handleAddChapter = (
+    storyId: string,
+    chapter: StoryChapter,
+    nextStatus?: Story['status']
+  ) => {
     setStories((prev) =>
       prev.map((s) =>
-        s.id === storyId ? { ...s, chapters: [...s.chapters, chapter] } : s
+        s.id === storyId
+          ? {
+              ...s,
+              status: nextStatus || s.status,
+              chapters: [...s.chapters, chapter],
+            }
+          : s
       )
     );
-    pushTx('publish', `Đăng ${chapter.title}`, 0);
+    pushTx('publish', chapter.isDraft ? `Lưu nháp ${chapter.title}` : `Đăng ${chapter.title}`, 0);
+  };
+
+  const handleDeleteStory = (storyId: string) => {
+    const target = stories.find((s) => s.id === storyId);
+    setStories((prev) => prev.filter((s) => s.id !== storyId));
+    setBookmarkedIds((prev) => prev.filter((id) => id !== storyId));
+    setReadStoryIds((prev) => prev.filter((id) => id !== storyId));
+    setComments((prev) => prev.filter((c) => c.storyId !== storyId));
+    if (selectedStoryId === storyId) {
+      setSelectedStoryId(null);
+    }
+    if (target) {
+      pushNotification(
+        'Đã xóa tác phẩm',
+        `Tác phẩm "${target.title}" đã được gỡ khỏi danh sách. Cọc tố cáo (nếu có) được hoàn trả 100% và ký quỹ không mở khóa sớm.`
+      );
+    }
   };
 
   const handleUpdateChapter = (
@@ -722,12 +749,15 @@ export default function App() {
             certs={certs}
             translationJobs={translationJobs}
             myReports={myReports}
+            comments={comments}
             initialSubModeHint={studioSubModeHint}
             onConsumeSubModeHint={() => setStudioSubModeHint('default')}
             onPublishStory={handlePublishStory}
             onUpdateStory={handleUpdateStory}
+            onDeleteStory={handleDeleteStory}
             onAddChapter={handleAddChapter}
             onUpdateChapter={handleUpdateChapter}
+            onAddComment={handleAddComment}
             onCreateTranslationJob={handleCreateTranslationJob}
             onClaimTranslationJob={handleClaimTranslationJob}
             onSubmitTranslationJob={handleSubmitTranslationJob}

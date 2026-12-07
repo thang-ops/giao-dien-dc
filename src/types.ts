@@ -35,6 +35,7 @@ export interface StoryChapter {
   mintedCount: number;
   maxMintSupply: number;
   publishedAt: string;
+  isDraft?: boolean;
   isAiTranslated?: boolean;
   paragraphs?: string[];
   translations?: Partial<Record<TranslationLanguage, { title: string; paragraphs: string[] }>>;

@@ -257,19 +257,317 @@ export const TopScrollRoller: React.FC = () => {
 };
 
 export const InkBayLogo: React.FC<{ onClick?: () => void }> = ({ onClick }) => {
+  const logoUid = React.useId().replace(/:/g, '');
+  const meanderAngles = Array.from({ length: 16 }, (_, i) => i * 22.5);
+
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label="InkBay — Đọc · Viết · Sở hữu"
-      className="group relative flex shrink-0 items-center rounded-md text-left transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a41d17] cursor-pointer"
+      className="group relative flex shrink-0 items-center gap-2 rounded-md py-0.5 text-left transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a41d17] cursor-pointer sm:gap-2.5"
     >
-      <div className="relative aspect-[954/466] h-[66px] overflow-hidden sm:h-[82px]">
-        <img
-          src="/assets/aistudio/image_0015b5ec.png"
-          alt="InkBay — ĐỌC · VIẾT · SỞ HỮU"
-          className="pointer-events-none absolute -top-[37.5%] -left-[13.21%] h-auto w-[125.79%] max-w-none select-none mix-blend-multiply brightness-[1.06] contrast-[1.08]"
+      {/* Circular crimson key-fret seal with ink splatters, Pi-anchor & diagonal pen-nib brush */}
+      <svg
+        viewBox="0 0 132 132"
+        className="h-[54px] w-[54px] shrink-0 overflow-visible sm:h-[64px] sm:w-[64px]"
+        fill="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={`sealCrimson_${logoUid}`} x1="0.15" y1="0.1" x2="0.85" y2="0.9">
+            <stop offset="0%" stopColor="#b92a1e" />
+            <stop offset="35%" stopColor="#9c1a13" />
+            <stop offset="72%" stopColor="#7b130e" />
+            <stop offset="100%" stopColor="#580d09" />
+          </linearGradient>
+          <linearGradient id={`bronzeGold_${logoUid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#dfbc89" />
+            <stop offset="45%" stopColor="#a76f43" />
+            <stop offset="100%" stopColor="#62321e" />
+          </linearGradient>
+          <linearGradient id={`anchorIron_${logoUid}`} x1="0.2" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stopColor="#423531" />
+            <stop offset="48%" stopColor="#261f1d" />
+            <stop offset="85%" stopColor="#7c1d16" />
+            <stop offset="100%" stopColor="#43100d" />
+          </linearGradient>
+          <linearGradient id={`nibLeft_${logoUid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#8d3328" />
+            <stop offset="55%" stopColor="#3e1b17" />
+            <stop offset="100%" stopColor="#1e1513" />
+          </linearGradient>
+          <linearGradient id={`nibRight_${logoUid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#c95b45" />
+            <stop offset="50%" stopColor="#72231c" />
+            <stop offset="100%" stopColor="#281816" />
+          </linearGradient>
+          <linearGradient id={`brushHair_${logoUid}`} x1="0.2" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stopColor="#2c2422" />
+            <stop offset="55%" stopColor="#1b1715" />
+            <stop offset="100%" stopColor="#0f0d0c" />
+          </linearGradient>
+        </defs>
+
+        {/* Corner sumi-ink splatters radiating behind the seal */}
+        <g fill="#1c1715" opacity="0.92">
+          {/* Top-left splatter */}
+          <path d="M27 33 C20 26, 13 18, 9 12 C13 16, 18 20, 23 24 C20 18, 17 12, 16 8 C20 13, 24 19, 29 25 C28 19, 28 14, 29 11 C31 17, 33 23, 35 28 Z" />
+          <circle cx="8" cy="21" r="1.4" />
+          <circle cx="14" cy="7" r="1.1" />
+          <circle cx="5" cy="14" r="0.9" />
+          {/* Top-right splatter */}
+          <path d="M98 28 C105 21, 113 13, 120 8 C116 14, 111 20, 106 25 C112 22, 119 19, 123 18 C117 22, 110 26, 104 31 C110 30, 116 30, 119 32 C113 33, 106 34, 101 35 Z" />
+          <circle cx="123" cy="12" r="1.5" />
+          <circle cx="126" cy="24" r="1.1" />
+          <circle cx="115" cy="6" r="0.9" />
+          {/* Bottom-left splatter */}
+          <path d="M31 99 C24 106, 16 114, 10 120 C15 113, 20 107, 24 101 C18 104, 12 108, 7 109 C13 105, 19 101, 25 97 C19 98, 13 97, 9 96 C15 95, 22 94, 28 93 Z" />
+          <circle cx="17" cy="121" r="1.4" />
+          <circle cx="6" cy="102" r="1.1" />
+          <circle cx="24" cy="117" r="0.9" />
+          {/* Bottom-right splatter */}
+          <path d="M97 98 C104 105, 113 113, 120 119 C114 113, 109 107, 104 101 C111 104, 117 108, 122 110 C116 106, 109 101, 103 97 C109 98, 114 98, 118 97 C112 95, 106 94, 101 93 Z" />
+          <circle cx="110" cy="121" r="1.5" />
+          <circle cx="124" cy="103" r="1.1" />
+          <circle cx="98" cy="119" r="0.9" />
+        </g>
+
+        {/* Outer concentric crimson seal rings */}
+        <circle
+          cx="66"
+          cy="66"
+          r="53.5"
+          stroke={`url(#sealCrimson_${logoUid})`}
+          strokeWidth="2.4"
         />
+        <circle
+          cx="66"
+          cy="66"
+          r="46.2"
+          stroke={`url(#sealCrimson_${logoUid})`}
+          strokeWidth="9.5"
+        />
+        <circle
+          cx="66"
+          cy="66"
+          r="39.5"
+          stroke={`url(#sealCrimson_${logoUid})`}
+          strokeWidth="2.1"
+        />
+
+        {/* Repeating traditional meander / hồi văn key-fret border motif */}
+        <g stroke="#f6efe2" strokeWidth="1.25" strokeLinecap="square" strokeLinejoin="miter" opacity="0.88">
+          {meanderAngles.map((deg) => (
+            <path
+              key={deg}
+              d="M 59.5 16.5 H 72.5 V 22.8 H 63.2 V 19.3 H 68.8"
+              transform={`rotate(${deg} 66 66)`}
+            />
+          ))}
+        </g>
+
+        {/* Anchor & Pi (π) emblem inside the seal */}
+        <g>
+          {/* Anchor top shackle ring (angled slightly right) */}
+          <circle
+            cx="79"
+            cy="35"
+            r="6.2"
+            stroke={`url(#sealCrimson_${logoUid})`}
+            strokeWidth="3.2"
+          />
+          <circle
+            cx="79"
+            cy="35"
+            r="6.2"
+            stroke="#e8c391"
+            strokeOpacity="0.45"
+            strokeWidth="0.9"
+          />
+
+          {/* Pi (π) symbol seated above the anchor crossbar */}
+          <g fill={`url(#sealCrimson_${logoUid})`}>
+            <rect x="57" y="34" width="13.5" height="2.6" rx="1.2" />
+            <path d="M 60 36.2 H 62.6 V 47 H 59.8 Z" />
+            <path d="M 65.8 36.2 H 68.4 V 45.2 C 68.4 46.2, 69.2 46.8, 70.2 46.4 L 70.8 48 C 68.2 48.8, 65.8 47.6, 65.8 45.2 Z" />
+          </g>
+
+          {/* Horizontal antique-bronze crossbar with rounded ball finials */}
+          <path
+            d="M 48 48.5 H 84"
+            stroke={`url(#bronzeGold_${logoUid})`}
+            strokeWidth="3.6"
+            strokeLinecap="round"
+          />
+          <circle cx="47.5" cy="48.5" r="2.9" fill={`url(#bronzeGold_${logoUid})`} />
+          <circle cx="84.5" cy="48.5" r="2.9" fill={`url(#bronzeGold_${logoUid})`} />
+
+          {/* Vertical anchor shaft */}
+          <path
+            d="M 63.2 48.5 H 68.8 L 69.5 91 H 62.5 Z"
+            fill={`url(#anchorIron_${logoUid})`}
+          />
+
+          {/* Heavy anchor curved arms + barbed arrowhead flukes */}
+          <path
+            d="M 66 105.5 C 50 100.5, 39 90.5, 36.5 73 L 32 76.5 L 38 64 L 46.5 74 L 41.5 72.5 C 44 85.5, 53.5 93, 66 95.5 C 78.5 93, 88 85.5, 90.5 72.5 L 85.5 74 L 94 64 L 100 76.5 L 95.5 73 C 93 90.5, 82 100.5, 66 105.5 Z"
+            fill={`url(#anchorIron_${logoUid})`}
+            stroke="#9c1a13"
+            strokeWidth="0.9"
+            strokeLinejoin="round"
+          />
+          {/* Subtle metallic crimson-gold specular edge on anchor flukes */}
+          <path
+            d="M 42 78 C 46 89, 55 96.5, 66 99 C 77 96.5, 86 89, 90 78"
+            stroke="#c44432"
+            strokeOpacity="0.65"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+          />
+        </g>
+
+        {/* Diagonal Fountain Pen Nib + Calligraphy Brush Hair (42 deg from bottom-left to top-right) */}
+        <g transform="translate(65, 67) rotate(42) translate(-66, -66)">
+          {/* Nib metallic drop shadow */}
+          <path
+            d="M 66 25 L 77.5 47.5 L 74.2 63.5 H 57.8 L 54.5 47.5 Z"
+            fill="#161110"
+            fillOpacity="0.35"
+            transform="translate(1.5, 1.8)"
+          />
+          {/* Left nib bevel */}
+          <path
+            d="M 66 25 L 66 63.5 H 57.8 L 54.5 47.5 Z"
+            fill={`url(#nibLeft_${logoUid})`}
+            stroke="#241513"
+            strokeWidth="1"
+            strokeLinejoin="round"
+          />
+          {/* Right nib bevel */}
+          <path
+            d="M 66 25 L 77.5 47.5 L 74.2 63.5 H 66 Z"
+            fill={`url(#nibRight_${logoUid})`}
+            stroke="#241513"
+            strokeWidth="1"
+            strokeLinejoin="round"
+          />
+          {/* Crisp nib edge rim highlight */}
+          <path
+            d="M 55.8 47.5 L 66 26.8 L 76.2 47.5"
+            stroke="#f0d3b2"
+            strokeOpacity="0.72"
+            strokeWidth="0.95"
+            strokeLinejoin="round"
+          />
+          {/* Nib ink slit & breather hole */}
+          <line x1="66" y1="27" x2="66" y2="46.5" stroke="#181210" strokeWidth="1.5" />
+          <line x1="66.7" y1="29" x2="66.7" y2="46.5" stroke="#f5e6d2" strokeOpacity="0.55" strokeWidth="0.7" />
+          <circle cx="66" cy="49.5" r="2.7" fill="#f6efe2" stroke="#241513" strokeWidth="1.2" />
+
+          {/* Ribbed crimson-gold collar / ferrule */}
+          <rect
+            x="56.5"
+            y="62.5"
+            width="19"
+            height="4.2"
+            rx="2"
+            fill={`url(#sealCrimson_${logoUid})`}
+            stroke="#e4bf91"
+            strokeWidth="0.7"
+          />
+          <rect
+            x="57.2"
+            y="66.8"
+            width="17.6"
+            height="3.4"
+            rx="1.6"
+            fill={`url(#bronzeGold_${logoUid})`}
+          />
+
+          {/* Sweeping S-curved calligraphy brush hairs extending out bottom-left */}
+          <path
+            d="M 58 70.2 C 52.5 81, 52.5 94, 59 104.5 C 62 109.5, 63 113.5, 59.5 117.5 C 66.5 113.5, 72 106, 73.5 96.5 C 75 87, 74.5 77.5, 73.8 70.2 Z"
+            fill={`url(#brushHair_${logoUid})`}
+            stroke="#161210"
+            strokeWidth="0.9"
+            strokeLinejoin="round"
+          />
+          {/* Silvery highlight streaks along the brush bristles */}
+          <path
+            d="M 62 72.5 C 58 82.5, 58.2 93.5, 62.5 103.5"
+            stroke="#ede4d5"
+            strokeOpacity="0.68"
+            strokeWidth="1.25"
+            strokeLinecap="round"
+          />
+          <path
+            d="M 66.2 72.5 C 64.5 82, 65 93, 66.5 103"
+            stroke="#d7ccba"
+            strokeOpacity="0.45"
+            strokeWidth="1.0"
+            strokeLinecap="round"
+          />
+          <path
+            d="M 69.8 73 C 70.5 82, 70 90.5, 68.5 98"
+            stroke="#f5efe4"
+            strokeOpacity="0.4"
+            strokeWidth="0.85"
+            strokeLinecap="round"
+          />
+        </g>
+      </svg>
+
+      {/* Hand-brushed calligraphy "InkBay" + crisp "ĐỌC · VIẾT · SỞ HỮU" with zero background */}
+      <div className="flex flex-col leading-none">
+        <div className="relative">
+          <svg
+            viewBox="0 0 212 60"
+            className="h-[40px] w-auto overflow-visible sm:h-[48px]"
+            fill="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id={`wordInk_${logoUid}`} x1="0" y1="0.1" x2="1" y2="0.85">
+                <stop offset="0%" stopColor="#1f1916" />
+                <stop offset="46%" stopColor="#2a1916" />
+                <stop offset="68%" stopColor="#6c1812" />
+                <stop offset="86%" stopColor="#2c1714" />
+                <stop offset="100%" stopColor="#1b1614" />
+              </linearGradient>
+            </defs>
+
+            <g fill={`url(#wordInk_${logoUid})`}>
+              {/* Brush-stroke I */}
+              <path d="M 3 10.5 C 12 8.2, 23 8.0, 30.5 9.8 C 32 10.3, 31.8 13.8, 28.5 14.3 C 21 15.2, 11 15.0, 4.5 14.2 C 2.2 13.8, 1.5 11.2, 3 10.5 Z" />
+              <path d="M 14.2 12.8 C 13.8 22, 13.8 33, 13.2 41.8 C 13.0 43.8, 18.8 44.2, 19.6 41.8 C 20.2 32.5, 20.0 22, 19.6 12.8 Z" />
+
+              {/* Brush-stroke n */}
+              <path d="M 32.5 22.8 C 31.8 30, 31.5 37, 32.0 42.5 C 32.2 44.2, 36.8 44.0, 37.4 41.2 C 38.4 33.8, 42.0 27.6, 47.4 26.8 C 51.0 26.3, 52.2 30.2, 51.6 36.8 C 51.3 40.5, 52.8 43.6, 55.6 42.8 C 57.6 42.2, 58.2 39.2, 57.5 34.2 C 56.8 25.8, 54.0 21.4, 47.8 22.0 C 43.0 22.5, 39.2 26.0, 37.8 29.2 L 37.8 23.0 C 37.4 21.0, 32.8 21.2, 32.5 22.8 Z" />
+
+              {/* Brush-stroke k */}
+              <path d="M 66.2 7.5 C 64.5 18.5, 63.2 31.5, 62.6 42.2 C 62.5 44.0, 67.5 44.2, 68.4 41.8 C 69.2 30.5, 70.8 18.5, 72.2 9.0 C 72.5 6.8, 66.8 6.2, 66.2 7.5 Z" />
+              <path d="M 85.2 20.5 C 79.0 24.5, 71.8 29.0, 67.6 31.6 C 73.5 35.2, 80.2 40.2, 86.2 43.2 C 88.8 44.4, 91.5 41.6, 89.0 39.2 C 83.8 35.8, 78.2 32.4, 73.6 30.2 C 78.8 27.2, 83.8 24.2, 87.8 22.4 C 89.6 21.4, 87.6 19.2, 85.2 20.5 Z" />
+
+              {/* Brush-stroke B (rich ink + crimson highlight) */}
+              <path d="M 101.8 9.8 C 100.8 20.2, 100.2 32.5, 100.4 42.8 C 100.8 44.6, 105.8 44.5, 106.4 42.2 C 106.8 31.5, 107.2 19.8, 107.6 11.2 C 107.6 9.2, 102.2 8.6, 101.8 9.8 Z" />
+              <path d="M 95.8 12.6 C 107.2 8.0, 126.8 7.0, 130.5 14.2 C 133.2 19.4, 125.0 24.8, 114.2 27.2 C 127.0 27.8, 136.2 32.4, 134.2 38.8 C 131.6 44.8, 114.8 45.8, 103.0 43.2 C 101.8 41.2, 103.5 39.0, 107.2 39.6 C 116.8 40.8, 126.6 39.6, 128.0 35.6 C 129.0 32.0, 122.0 29.4, 110.8 29.8 C 108.8 29.8, 108.5 25.8, 111.2 24.8 C 119.8 22.4, 125.4 18.4, 124.4 14.8 C 122.8 11.0, 109.5 12.4, 98.5 15.6 C 96.0 16.4, 94.0 13.6, 95.8 12.6 Z" />
+
+              {/* Brush-stroke a (hollow counter via fillRule evenodd) */}
+              <path
+                fillRule="evenodd"
+                d="M 161.2 24.6 C 155.0 21.0, 144.8 23.0, 141.2 30.6 C 138.2 37.2, 142.2 44.2, 149.8 43.6 C 154.4 43.2, 158.0 40.2, 160.0 37.2 C 160.2 40.8, 161.6 43.8, 164.6 43.2 C 167.2 42.8, 167.2 39.2, 166.2 35.2 C 165.8 30.6, 166.2 26.2, 166.8 23.6 C 166.8 21.6, 162.2 22.0, 161.2 24.6 Z M 159.6 33.2 C 157.6 37.2, 154.0 39.6, 150.4 39.4 C 146.4 39.2, 145.2 34.6, 147.0 30.8 C 148.8 27.0, 154.4 26.0, 158.8 28.6 C 160.0 29.6, 160.2 31.4, 159.6 33.2 Z"
+              />
+
+              {/* Brush-stroke y with expressive descender tail */}
+              <path d="M 176.5 22.8 C 175.8 29.0, 177.8 36.8, 181.8 38.8 C 185.4 40.6, 190.2 37.8, 193.8 33.2 C 193.2 42.5, 190.6 50.8, 187.0 55.8 C 184.4 59.4, 180.6 60.8, 178.4 58.6 C 176.8 57.0, 179.4 53.4, 182.0 54.4 C 183.2 54.8, 184.8 52.0, 186.4 48.0 C 188.0 43.8, 188.6 40.8, 189.0 38.8 C 185.0 42.4, 179.8 44.4, 176.2 41.4 C 171.6 37.8, 170.6 29.0, 171.8 22.8 C 172.2 20.8, 176.8 20.8, 176.5 22.8 Z" />
+              <path d="M 193.2 22.4 C 192.6 28.6, 192.0 34.8, 192.0 38.8 L 197.2 36.8 C 198.0 30.6, 198.8 25.4, 199.2 22.4 C 199.2 20.4, 193.8 20.4, 193.2 22.4 Z" />
+            </g>
+          </svg>
+          <span className="font-serif-literary -mt-1.5 block pl-1 text-[9.5px] font-semibold tracking-[0.11em] text-[#211c18] sm:-mt-2 sm:text-[11px]">
+            ĐỌC · VIẾT · SỞ HỮU
+          </span>
+        </div>
       </div>
     </button>
   );
